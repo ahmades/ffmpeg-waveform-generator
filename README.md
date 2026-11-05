@@ -1,0 +1,61 @@
+# FFmpeg Waveform Generator
+
+Generate a waveform image or a video containing the waveform, source audio, and a moving playhead. The waveform is rendered from the selected audio range.
+
+## Requirements
+
+- Bash
+- FFmpeg and `ffprobe`
+- `jq`
+- FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
+
+## Usage
+
+1. Create a JSON configuration file (see the example below).
+2. Run the script with the config path:
+
+```bash
+./generate_waveform.sh ./config.json
+```
+
+The script writes to the path in `output`, replacing an existing file at that path.
+
+## Configuration
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `input` | string | required | Path to an audio input readable by FFmpeg. |
+| `output` | string | required | Output path. Recognized video extensions are `.avi`, `.m4v`, `.mkv`, `.mov`, `.mp4`, and `.webm`; other extensions produce a single-frame output. |
+| `width` | number | `600` | Output width in pixels. |
+| `height` | number | `200` | Output height in pixels. When `show_time_axis` is enabled, height must exceed 32 pixels. |
+| `amplitude_scale` | string | `lin` | Waveform scale: `lin`, `log`, `sqrt`, or `cbrt`. |
+| `background_color` | string | transparent black | Background color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, or `rgba(r,g,b,a)`. |
+| `waveform_color` | string | white | Waveform color. Accepts FFmpeg color names, `#RRGGBB` (with or without `#`), `rgb(r,g,b)`, or `rainbow`. |
+| `split_channel` | boolean | `false` | Render stereo channels in separate vertical halves. Requires stereo audio. |
+| `start_time` | number | `0` | Start of the selected audio range, in seconds. |
+| `end_time` | number or `null` | `null` | End of the selected range, in seconds. `null` uses the end of the input. Must be greater than `start_time`. |
+| `show_time_axis` | boolean | `false` | Add a labeled time axis with major and minor ticks below the waveform. The axis also appears on image output. |
+| `quiet` | boolean | `true` | Suppress FFmpeg progress and log output. |
+
+Color channel values in `rgb()` and `rgba()` must be from 0 to 255. The alpha value in `rgba()` must be from 0 to 1. Named colors are validated using the installed FFmpeg build.
+
+## Example
+
+```json
+{
+  "input": "./audio.mp3",
+  "output": "./waveform.mp4",
+  "width": 1200,
+  "height": 200,
+  "amplitude_scale": "lin",
+  "background_color": "black",
+  "waveform_color": "#40c0ff",
+  "split_channel": false,
+  "start_time": 0,
+  "end_time": null,
+  "show_time_axis": true,
+  "quiet": false
+}
+```
+
+Video outputs include the selected audio and a yellow playhead that advances across the waveform. Video is rendered at 60 fps. Image outputs contain one static waveform frame; when the time axis is enabled, it labels the selected range.
