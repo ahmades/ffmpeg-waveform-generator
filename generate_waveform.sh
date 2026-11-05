@@ -14,7 +14,8 @@ START_TIME=
 END_TIME=
 
 BACKGROUND_FFMPEG=
-COLOR_FILTER=
+WAVEFORM_COLOR_FILTER=
+SHOWWAVES_COLOR=white
 FILTER=
 
 function load_config() {
@@ -76,7 +77,7 @@ function load_config() {
     ' "$config_file"
   )
   SPLIT_CHANNEL=$(
-    jq -er '
+    jq -r '
       if .split_channel == null then false
       elif (.split_channel | type) == "boolean" then .split_channel
       else error("split_channel must be a boolean")
@@ -142,6 +143,14 @@ function validate_dimensions() {
   fi
 }
 
+function is_ffmpeg_color_name() {
+  local value="$1"
+  [[ "$value" =~ ^[[:alpha:]]+$ ]] || return 1
+  ffmpeg -nostdin -v error -f lavfi \
+    -i "color=c=${value}:s=1x1:d=1" \
+    -frames:v 1 -f null - >/dev/null 2>&1
+}
+
 function build_background_color() {
   local red
   local green
@@ -159,20 +168,23 @@ function build_background_color() {
       alpha=1
     fi
   elif [[ "$BACKGROUND_COLOR" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]]; then
-    red=${BASH_REMATCH[1]}
-    green=${BASH_REMATCH[2]}
-    blue=${BASH_REMATCH[3]}
+    red=$((10#${BASH_REMATCH[1]}))
+    green=$((10#${BASH_REMATCH[2]}))
+    blue=$((10#${BASH_REMATCH[3]}))
     alpha=1
   elif [[ "$BACKGROUND_COLOR" =~ ^rgba\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]+([.][0-9]+)?)[[:space:]]*\)$ ]]; then
-    red=${BASH_REMATCH[1]}
-    green=${BASH_REMATCH[2]}
-    blue=${BASH_REMATCH[3]}
+    red=$((10#${BASH_REMATCH[1]}))
+    green=$((10#${BASH_REMATCH[2]}))
+    blue=$((10#${BASH_REMATCH[3]}))
     alpha=$(jq -en --arg alpha "${BASH_REMATCH[4]}" '$alpha | tonumber | select(. >= 0 and . <= 1)') || {
       echo "Background alpha must be between 0 and 1." >&2
       exit 1
     }
+  elif is_ffmpeg_color_name "$BACKGROUND_COLOR"; then
+    BACKGROUND_FFMPEG="$BACKGROUND_COLOR"
+    return
   else
-    echo "Invalid background_color '$BACKGROUND_COLOR'; use #RRGGBB, #RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a)." >&2
+    echo "Invalid background_color '$BACKGROUND_COLOR'; use an FFmpeg color name, #RRGGBB, #RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a)." >&2
     exit 1
   fi
 
@@ -189,11 +201,13 @@ function build_waveform_color() {
   local red
   local green
   local blue
+  WAVEFORM_COLOR_FILTER=
+  SHOWWAVES_COLOR=white
   if [[ "$WAVEFORM_COLOR" == "rainbow" ]]; then
     red="255*(0.5+0.5*cos(2*PI*X/W))"
     green="255*(0.5+0.5*cos(2*PI*X/W-2*PI/3))"
     blue="255*(0.5+0.5*cos(2*PI*X/W+2*PI/3))"
-  elif [[ "$WAVEFORM_COLOR" =~ ^#([[:xdigit:]]{6})$ ]]; then
+  elif [[ "$WAVEFORM_COLOR" =~ ^#?([[:xdigit:]]{6})$ ]]; then
     local hex=${BASH_REMATCH[1]}
     red=$((16#${hex:0:2}))
     green=$((16#${hex:2:2}))
@@ -202,16 +216,20 @@ function build_waveform_color() {
     red=$((10#${BASH_REMATCH[1]}))
     green=$((10#${BASH_REMATCH[2]}))
     blue=$((10#${BASH_REMATCH[3]}))
-    if ((red > 255 || green > 255 || blue > 255)); then
-      echo "Wave color RGB values must be between 0 and 255." >&2
-      exit 1
-    fi
+  elif is_ffmpeg_color_name "$WAVEFORM_COLOR"; then
+    SHOWWAVES_COLOR="$WAVEFORM_COLOR"
+    return
   else
-    echo "Invalid waveform_color '$WAVEFORM_COLOR'; use rainbow, rgb(r,g,b), or #RRGGBB." >&2
+    echo "Invalid waveform_color '$WAVEFORM_COLOR'; use an FFmpeg color name, rainbow, rgb(r,g,b), or #RRGGBB." >&2
     exit 1
   fi
 
-  COLOR_FILTER="
+  if ((red > 255 || green > 255 || blue > 255)); then
+    echo "Wave color RGB values must be between 0 and 255." >&2
+    exit 1
+  fi
+
+  WAVEFORM_COLOR_FILTER="
     r='$red':
     g='$green':
     b='$blue':
@@ -220,6 +238,11 @@ function build_waveform_color() {
 }
 
 function build_filter() {
+  local waveform_color_filter=",format=rgba"
+  if [[ -n "$WAVEFORM_COLOR_FILTER" ]]; then
+    waveform_color_filter+=",geq=${WAVEFORM_COLOR_FILTER}"
+  fi
+
   FILTER="[0:a:0]atrim=start=${START_TIME}"
   if [[ -n "$END_TIME" ]]; then
     FILTER+=":end=${END_TIME}"
@@ -230,11 +253,11 @@ function build_filter() {
     local top_height=$(((HEIGHT + 1) / 2))
     local bottom_height=$((HEIGHT / 2))
     FILTER+="[trimmed_audio]channelsplit=channel_layout=stereo[left_audio][right_audio];"
-    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:colors=white:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba,geq=${COLOR_FILTER}[left_waveform];"
-    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:colors=white:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba,geq=${COLOR_FILTER}[right_waveform];"
+    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[left_waveform];"
+    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[right_waveform];"
     FILTER+="[left_waveform][right_waveform]vstack=inputs=2[waveform];"
   else
-    FILTER+="[trimmed_audio]showwavespic=s=${WIDTH}x${HEIGHT}:colors=white:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba,geq=${COLOR_FILTER}[waveform];"
+    FILTER+="[trimmed_audio]showwavespic=s=${WIDTH}x${HEIGHT}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[waveform];"
   fi
   FILTER+="[background][waveform]overlay=format=auto:alpha=straight:shortest=1,format=rgba"
 }
