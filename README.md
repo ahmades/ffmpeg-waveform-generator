@@ -31,6 +31,8 @@ The script writes to the path in `output`, replacing an existing file at that pa
 | `amplitude_scale` | string | `lin` | Waveform scale: `lin`, `log`, `sqrt`, or `cbrt`. |
 | `background_color` | string | transparent black | Background color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, or `rgba(r,g,b,a)`. |
 | `waveform_color` | string | white | Waveform color. Accepts FFmpeg color names, `#RRGGBB` (with or without `#`), `rgb(r,g,b)`, or `rainbow`. |
+| `axis_color` | string | `white` | Time-axis line, ticks, and label color. Accepts FFmpeg color names, `RRGGBB` (with or without `#`), or `rgb(r,g,b)`. Alpha-bearing formats are not accepted. |
+| `marker_color` | string | `yellow` | Moving video playhead color. Accepts FFmpeg color names, `RRGGBB` (with or without `#`), or `rgb(r,g,b)`. Alpha-bearing formats are not accepted. |
 | `split_channel` | boolean | `false` | Render stereo channels in separate vertical halves. Requires stereo audio. |
 | `start_time` | number | `0` | Start of the selected audio range, in seconds. |
 | `end_time` | number or `null` | `null` | End of the selected range, in seconds. `null` uses the end of the input. Must be greater than `start_time`. |
@@ -50,6 +52,8 @@ Color channel values in `rgb()` and `rgba()` must be from 0 to 255. The alpha va
   "amplitude_scale": "lin",
   "background_color": "black",
   "waveform_color": "#40c0ff",
+  "axis_color": "white",
+  "marker_color": "yellow",
   "split_channel": false,
   "start_time": 0,
   "end_time": null,

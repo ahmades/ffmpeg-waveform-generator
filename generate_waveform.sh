@@ -9,12 +9,17 @@ HEIGHT=
 AMPLITUDE_SCALE=
 BACKGROUND_COLOR=
 WAVEFORM_COLOR=
+AXIS_COLOR=
+MARKER_COLOR=
 SPLIT_CHANNEL=
 START_TIME=
 END_TIME=
 SHOW_TIME_AXIS=false
 
 BACKGROUND_FFMPEG=
+AXIS_FFMPEG=
+MARKER_FFMPEG=
+COLOR_FFMPEG=
 WAVEFORM_COLOR_FILTER=
 SHOWWAVES_COLOR=white
 FILTER=
@@ -82,6 +87,8 @@ function load_config() {
       // "rgb(255, 255, 255)"
     ' "$config_file"
   )
+  AXIS_COLOR=$(jq -r '.axis_color // "white"' "$config_file")
+  MARKER_COLOR=$(jq -r '.marker_color // "yellow"' "$config_file")
   SPLIT_CHANNEL=$(
     jq -r '
       if .split_channel == null then false
@@ -138,6 +145,8 @@ function print_config_summary() {
     'Amplitude scale:' "$AMPLITUDE_SCALE" \
     'Background color:' "$BACKGROUND_COLOR" \
     'Waveform color:' "$WAVEFORM_COLOR" \
+    'Axis color:' "$AXIS_COLOR" \
+    'Marker color:' "$MARKER_COLOR" \
     'Split channels:' "$SPLIT_CHANNEL" \
     'Time range:' "${START_TIME} to ${end_time_label}" \
     'Time axis:' "$SHOW_TIME_AXIS" \
@@ -225,11 +234,11 @@ function append_time_axis() {
       break
     fi
   done
-  FILTER+="[${input_label}]drawbox=x=0:y=${WAVEFORM_HEIGHT}:w=${WIDTH}:h=2:color=white@0.8:t=fill,"
+  FILTER+="[${input_label}]drawbox=x=0:y=${WAVEFORM_HEIGHT}:w=${WIDTH}:h=2:color='${AXIS_FFMPEG}':t=fill,"
   previous_position=0
   for ((tick = 0; tick < duration_seconds; tick += tick_step)); do
     position=$(jq -nr --arg tick "$tick" --arg duration "$VIDEO_DURATION" --arg width "$WIDTH" '($tick | tonumber) / ($duration | tonumber) * ($width | tonumber) | round')
-    FILTER+="drawbox=x=${position}:y=${WAVEFORM_HEIGHT}:w=2:h=9:color=white@0.9:t=fill,"
+    FILTER+="drawbox=x=${position}:y=${WAVEFORM_HEIGHT}:w=2:h=9:color='${AXIS_FFMPEG}':t=fill,"
     if ((tick == 0)); then
       label_time=$(jq -nr --arg start "$START_TIME" '($start | tonumber) * 10 | round')
       x_expression=2
@@ -238,12 +247,12 @@ function append_time_axis() {
       x_expression="${position}-text_w/2"
     fi
     label=$(format_axis_time "$label_time")
-    FILTER+="drawtext=text='${label}':x=${x_expression}:y=${WAVEFORM_HEIGHT}+12:fontsize=12:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=2,"
+    FILTER+="drawtext=text='${label}':x=${x_expression}:y=${WAVEFORM_HEIGHT}+12:fontsize=12:fontcolor='${AXIS_FFMPEG}':box=1:boxcolor=black@0.55:boxborderw=2,"
 
     if ((tick > 0)); then
       for minor in 1 2 3; do
         minor_position=$((previous_position + (position - previous_position) * minor / 4))
-        FILTER+="drawbox=x=${minor_position}:y=${WAVEFORM_HEIGHT}:w=1:h=5:color=white@0.55:t=fill,"
+        FILTER+="drawbox=x=${minor_position}:y=${WAVEFORM_HEIGHT}:w=1:h=5:color='${AXIS_FFMPEG}':t=fill,"
       done
     fi
     previous_position=$position
@@ -251,59 +260,56 @@ function append_time_axis() {
 
   for minor in 1 2 3; do
     minor_position=$((previous_position + (WIDTH - previous_position) * minor / 4))
-    FILTER+="drawbox=x=${minor_position}:y=${WAVEFORM_HEIGHT}:w=1:h=5:color=white@0.55:t=fill,"
+    FILTER+="drawbox=x=${minor_position}:y=${WAVEFORM_HEIGHT}:w=1:h=5:color='${AXIS_FFMPEG}':t=fill,"
   done
   label_time=$(jq -nr --arg start "$START_TIME" --arg duration "$VIDEO_DURATION" '(($start | tonumber) + ($duration | tonumber)) * 10 | round')
   label=$(format_axis_time "$label_time")
-  FILTER+="drawbox=x=${WIDTH}-2:y=${WAVEFORM_HEIGHT}:w=2:h=9:color=white@0.9:t=fill,"
-  FILTER+="drawtext=text='${label}':x=w-text_w-2:y=${WAVEFORM_HEIGHT}+12:fontsize=12:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=2,"
+  FILTER+="drawbox=x=${WIDTH}-2:y=${WAVEFORM_HEIGHT}:w=2:h=9:color='${AXIS_FFMPEG}':t=fill,"
+  FILTER+="drawtext=text='${label}':x=w-text_w-2:y=${WAVEFORM_HEIGHT}+12:fontsize=12:fontcolor='${AXIS_FFMPEG}':box=1:boxcolor=black@0.55:boxborderw=2,"
   FILTER+="null${output_label}"
 }
 
-function build_background_color() {
-  local red
-  local green
-  local blue
-  local alpha
-  local rgb
-  if [[ "$BACKGROUND_COLOR" =~ ^#?([[:xdigit:]]{6})([[:xdigit:]]{2})?$ ]]; then
+function build_ffmpeg_color() {
+  local value="$1"
+  local label="$2"
+  local red green blue alpha=1 rgb is_preset=false
+
+  if is_ffmpeg_color_name "$value"; then
+    COLOR_FFMPEG="$value"
+    is_preset=true
+  elif [[ "$value" =~ ^#?([[:xdigit:]]{6})([[:xdigit:]]{2})?$ ]]; then
     local hex=${BASH_REMATCH[1]}
     red=$((16#${hex:0:2}))
     green=$((16#${hex:2:2}))
     blue=$((16#${hex:4:2}))
     if [[ -n "${BASH_REMATCH[2]}" ]]; then
-      alpha=$(jq -en --arg alpha "$((16#${BASH_REMATCH[2]}))" '$alpha | tonumber / 255')
-    else
-      alpha=1
+      alpha=$(jq -en --arg alpha "$((16#${BASH_REMATCH[2]}))" '$alpha | tonumber / 255') || return 1
     fi
-  elif [[ "$BACKGROUND_COLOR" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]]; then
+  elif [[ "$value" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]]; then
     red=$((10#${BASH_REMATCH[1]}))
     green=$((10#${BASH_REMATCH[2]}))
     blue=$((10#${BASH_REMATCH[3]}))
-    alpha=1
-  elif [[ "$BACKGROUND_COLOR" =~ ^rgba\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]+([.][0-9]+)?)[[:space:]]*\)$ ]]; then
+  elif [[ "$value" =~ ^rgba\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]+([.][0-9]+)?)[[:space:]]*\)$ ]]; then
     red=$((10#${BASH_REMATCH[1]}))
     green=$((10#${BASH_REMATCH[2]}))
     blue=$((10#${BASH_REMATCH[3]}))
     alpha=$(jq -en --arg alpha "${BASH_REMATCH[4]}" '$alpha | tonumber | select(. >= 0 and . <= 1)') || {
-      echo "Background alpha must be between 0 and 1." >&2
-      exit 1
+      echo "${label} alpha must be between 0 and 1." >&2
+      return 1
     }
-  elif is_ffmpeg_color_name "$BACKGROUND_COLOR"; then
-    BACKGROUND_FFMPEG="$BACKGROUND_COLOR"
-    return
   else
-    echo "Invalid background_color '$BACKGROUND_COLOR'; use an FFmpeg color name, #RRGGBB, #RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a)." >&2
-    exit 1
+    echo "Invalid ${label} '$value'; use an FFmpeg color name, RRGGBB, RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a)." >&2
+    return 1
   fi
 
-  if ((red > 255 || green > 255 || blue > 255)); then
-    echo "Background RGB values must be between 0 and 255." >&2
-    exit 1
+  if [[ "$is_preset" == "false" ]]; then
+    if ((red > 255 || green > 255 || blue > 255)); then
+      echo "${label} RGB values must be between 0 and 255." >&2
+      return 1
+    fi
+    printf -v rgb '%02x%02x%02x' "$red" "$green" "$blue"
+    COLOR_FFMPEG="0x${rgb}@${alpha}"
   fi
-
-  printf -v rgb '%02x%02x%02x' "$red" "$green" "$blue"
-  BACKGROUND_FFMPEG="0x${rgb}@${alpha}"
 }
 
 function build_waveform_color() {
@@ -370,10 +376,10 @@ function build_filter() {
     VIDEO_OUTPUT=true
     waveform_audio_label=waveform_audio
     FILTER+=",asplit=2[waveform_audio][output_audio];"
-    FILTER+="color=c=${BACKGROUND_FFMPEG}:s=${WIDTH}x${HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION},format=rgba[background];"
+    FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION},format=rgba[background];"
   else
     FILTER+="[trimmed_audio];"
-    FILTER+="color=c=${BACKGROUND_FFMPEG}:s=${WIDTH}x${HEIGHT}:r=1:d=1,format=rgba[background];"
+    FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=1:d=1,format=rgba[background];"
   fi
   if [[ "$SPLIT_CHANNEL" == "true" ]]; then
     local top_height=$(((WAVEFORM_HEIGHT + 1) / 2))
@@ -387,7 +393,7 @@ function build_filter() {
   fi
   if [[ "$VIDEO_OUTPUT" == "true" ]]; then
     FILTER+="[background][waveform]overlay=format=auto:alpha=straight,format=yuv420p[composite];"
-    FILTER+="color=c=yellow:s=2x${WAVEFORM_HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION}[marker];"
+    FILTER+="color=c='${MARKER_FFMPEG}':s=2x${WAVEFORM_HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION}[marker];"
     FILTER+="[composite][marker]overlay=x='(W-w)*t/${VIDEO_DURATION}':y=0:shortest=1:format=auto[marked];"
     if [[ "$SHOW_TIME_AXIS" == "true" ]]; then
       append_time_axis marked '[video]'
@@ -426,7 +432,12 @@ function main() {
   load_config "$1"
   validate_dimensions
   print_config_summary
-  build_background_color
+  build_ffmpeg_color "$BACKGROUND_COLOR" background_color
+  BACKGROUND_FFMPEG=$COLOR_FFMPEG
+  build_ffmpeg_color "$AXIS_COLOR" axis_color
+  AXIS_FFMPEG=$COLOR_FFMPEG
+  build_ffmpeg_color "$MARKER_COLOR" marker_color
+  MARKER_FFMPEG=$COLOR_FFMPEG
   build_waveform_color
   build_filter
   generate_waveform
