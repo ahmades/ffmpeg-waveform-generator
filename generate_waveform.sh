@@ -20,17 +20,17 @@ BACKGROUND_FFMPEG=
 AXIS_FFMPEG=
 MARKER_FFMPEG=
 COLOR_FFMPEG=
-WAVEFORM_COLOR_FILTER=
-SHOWWAVES_COLOR=white
+WAVEFORM_GEQ_OPTIONS=
+SHOWWAVES_BASE_COLOR=
 FILTER=
 VIDEO_OUTPUT=false
 VIDEO_DURATION=
 WAVEFORM_HEIGHT=
 AXIS_HEIGHT=32
-VIDEO_FPS=60
+VIDEO_FPS=30
 
 function load_config() {
-  local config_file="$1"
+  local config="$1"
   INPUT=$(
     jq -er '
       if (.input | type) == "string" and (.input | test("\\S")) then
@@ -38,7 +38,7 @@ function load_config() {
       else
         error("input must be specified as a non-empty string")
       end
-    ' "$config_file"
+    ' "$config"
   )
   OUTPUT=$(
     jq -er '
@@ -47,7 +47,7 @@ function load_config() {
       else
         error("output must be specified as a non-empty string")
       end
-    ' "$config_file"
+    ' "$config"
   )
   WIDTH=$(
     jq -er '
@@ -55,7 +55,7 @@ function load_config() {
       elif (.width | type) == "number" and .width > 0 then .width
       else error("width must be a non-negative number or null")
       end
-    ' "$config_file"
+    ' "$config"
   )
   HEIGHT=$(
     jq -er '
@@ -63,7 +63,7 @@ function load_config() {
       elif (.height | type) == "number" and .height > 0 then .height
       else error("height must be a non-negative number or null")
       end
-    ' "$config_file"
+    ' "$config"
   )
   AMPLITUDE_SCALE=$(
     jq -er '
@@ -71,31 +71,31 @@ function load_config() {
       | if ($scale | IN("lin", "log", "sqrt", "cbrt")) then $scale
         else error("amplitude_scale must be one of: lin, log, sqrt, cbrt")
         end
-    ' "$config_file"
+    ' "$config"
   )
   BACKGROUND_COLOR=$(
     jq -r '
       .background_color
       // .["background color"]
       // "rgba(0,0,0,0)"
-    ' "$config_file"
+    ' "$config"
   )
   WAVEFORM_COLOR=$(
     jq -r '
       .waveform_color
       // .["waveform_color color"]
       // "rgb(255, 255, 255)"
-    ' "$config_file"
+    ' "$config"
   )
-  AXIS_COLOR=$(jq -r '.axis_color // "white"' "$config_file")
-  MARKER_COLOR=$(jq -r '.marker_color // "yellow"' "$config_file")
+  AXIS_COLOR=$(jq -r '.axis_color // "white"' "$config")
+  MARKER_COLOR=$(jq -r '.marker_color // "yellow"' "$config")
   SPLIT_CHANNEL=$(
     jq -r '
       if .split_channel == null then false
       elif (.split_channel | type) == "boolean" then .split_channel
       else error("split_channel must be a boolean")
       end
-    ' "$config_file"
+    ' "$config"
   )
   START_TIME=$(
     jq -er '
@@ -103,7 +103,7 @@ function load_config() {
       elif (.start_time | type) == "number" and .start_time >= 0 then .start_time
       else error("start_time must be a non-negative number")
       end
-    ' "$config_file"
+    ' "$config"
   )
   END_TIME=$(
     jq -er '
@@ -111,7 +111,7 @@ function load_config() {
       elif (.end_time | type) == "number" and .end_time >= 0 then .end_time
       else error("end_time must be a non-negative number or null")
       end
-    ' "$config_file"
+    ' "$config"
   )
   SHOW_TIME_AXIS=$(
     jq -r '
@@ -119,7 +119,7 @@ function load_config() {
       elif (.show_time_axis | type) == "boolean" then .show_time_axis
       else error("show_time_axis must be a boolean")
       end
-    ' "$config_file"
+    ' "$config"
   )
   QUIET=$(
     jq -r '
@@ -127,7 +127,7 @@ function load_config() {
       elif (.quiet | type) == "boolean" then .quiet
       else error("quiet must be a boolean")
       end
-    ' "$config_file"
+    ' "$config"
   )
 }
 
@@ -269,9 +269,9 @@ function append_time_axis() {
   FILTER+="null${output_label}"
 }
 
-function build_ffmpeg_color() {
-  local value="$1"
-  local label="$2"
+function build_color() {
+  local label="$1"
+  local value="$2"
   local red green blue alpha=1 rgb is_preset=false
 
   if is_ffmpeg_color_name "$value"; then
@@ -316,47 +316,30 @@ function build_waveform_color() {
   local red
   local green
   local blue
-  WAVEFORM_COLOR_FILTER=
-  SHOWWAVES_COLOR=white
+  WAVEFORM_GEQ_OPTIONS=
+  SHOWWAVES_BASE_COLOR=white
   if [[ "$WAVEFORM_COLOR" == "rainbow" ]]; then
     red="255*(0.5+0.5*cos(2*PI*X/W))"
     green="255*(0.5+0.5*cos(2*PI*X/W-2*PI/3))"
     blue="255*(0.5+0.5*cos(2*PI*X/W+2*PI/3))"
-  elif [[ "$WAVEFORM_COLOR" =~ ^#?([[:xdigit:]]{6})$ ]]; then
-    local hex=${BASH_REMATCH[1]}
-    red=$((16#${hex:0:2}))
-    green=$((16#${hex:2:2}))
-    blue=$((16#${hex:4:2}))
-  elif [[ "$WAVEFORM_COLOR" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]]; then
-    red=$((10#${BASH_REMATCH[1]}))
-    green=$((10#${BASH_REMATCH[2]}))
-    blue=$((10#${BASH_REMATCH[3]}))
-  elif is_ffmpeg_color_name "$WAVEFORM_COLOR"; then
-    SHOWWAVES_COLOR="$WAVEFORM_COLOR"
-    return
+    WAVEFORM_GEQ_OPTIONS="
+      r='$red':
+      g='$green':
+      b='$blue':
+      a='alpha(X,Y)'
+    "
   else
-    echo "Invalid waveform_color '$WAVEFORM_COLOR'; use an FFmpeg color name, rainbow, rgb(r,g,b), or #RRGGBB." >&2
-    exit 1
+    build_color waveform_color "$WAVEFORM_COLOR" || exit 1
+    SHOWWAVES_BASE_COLOR=$COLOR_FFMPEG
+    return
   fi
-
-  if [[ "$WAVEFORM_COLOR" != "rainbow" ]] && ((red > 255 || green > 255 || blue > 255)); then
-    echo "Wave color RGB values must be between 0 and 255." >&2
-    exit 1
-  fi
-
-  WAVEFORM_COLOR_FILTER="
-    r='$red':
-    g='$green':
-    b='$blue':
-    a='alpha(X,Y)'
-  "
 }
 
 function build_filter() {
-  local waveform_color_filter=",format=rgba"
-  local waveform_audio_label=trimmed_audio
-  if [[ -n "$WAVEFORM_COLOR_FILTER" ]]; then
-    waveform_color_filter+=",geq=${WAVEFORM_COLOR_FILTER}"
+  local waveform_audio_label
+  local waveform_geq_options=",format=rgba"
+  if [[ -n "$WAVEFORM_GEQ_OPTIONS" ]]; then
+    waveform_geq_options+=",geq=${WAVEFORM_GEQ_OPTIONS}"
   fi
 
   VIDEO_OUTPUT=false
@@ -378,18 +361,23 @@ function build_filter() {
     FILTER+=",asplit=2[waveform_audio][output_audio];"
     FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION},format=rgba[background];"
   else
-    FILTER+="[trimmed_audio];"
+    waveform_audio_label=trimmed_audio
+    FILTER+="[${waveform_audio_label}];"
     FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=1:d=1,format=rgba[background];"
+  fi
+  local waveform_geq_options=""
+  if [[ -n "$WAVEFORM_GEQ_OPTIONS" ]]; then
+    waveform_geq_options+=",geq=${WAVEFORM_GEQ_OPTIONS}"
   fi
   if [[ "$SPLIT_CHANNEL" == "true" ]]; then
     local top_height=$(((WAVEFORM_HEIGHT + 1) / 2))
     local bottom_height=$((WAVEFORM_HEIGHT / 2))
     FILTER+="[${waveform_audio_label}]channelsplit=channel_layout=stereo[left_audio][right_audio];"
-    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[left_waveform];"
-    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[right_waveform];"
+    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[left_waveform];"
+    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[right_waveform];"
     FILTER+="[left_waveform][right_waveform]vstack=inputs=2[waveform];"
   else
-    FILTER+="[${waveform_audio_label}]showwavespic=s=${WIDTH}x${WAVEFORM_HEIGHT}:colors=${SHOWWAVES_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak${waveform_color_filter}[waveform];"
+    FILTER+="[${waveform_audio_label}]showwavespic=s=${WIDTH}x${WAVEFORM_HEIGHT}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[waveform];"
   fi
   if [[ "$VIDEO_OUTPUT" == "true" ]]; then
     FILTER+="[background][waveform]overlay=format=auto:alpha=straight,format=yuv420p[composite];"
@@ -428,17 +416,21 @@ function generate_waveform() {
   echo "Generated: $OUTPUT"
 }
 
+function build_colors() {
+  build_color background_color "$BACKGROUND_COLOR"
+  BACKGROUND_FFMPEG=$COLOR_FFMPEG
+  build_color axis_color "$AXIS_COLOR"
+  AXIS_FFMPEG=$COLOR_FFMPEG
+  build_color marker_color "$MARKER_COLOR"
+  MARKER_FFMPEG=$COLOR_FFMPEG
+  build_waveform_color
+}
+
 function main() {
   load_config "$1"
   validate_dimensions
   print_config_summary
-  build_ffmpeg_color "$BACKGROUND_COLOR" background_color
-  BACKGROUND_FFMPEG=$COLOR_FFMPEG
-  build_ffmpeg_color "$AXIS_COLOR" axis_color
-  AXIS_FFMPEG=$COLOR_FFMPEG
-  build_ffmpeg_color "$MARKER_COLOR" marker_color
-  MARKER_FFMPEG=$COLOR_FFMPEG
-  build_waveform_color
+  build_colors
   build_filter
   generate_waveform
 }

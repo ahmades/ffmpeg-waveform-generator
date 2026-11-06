@@ -30,16 +30,16 @@ The script writes to the path in `output`, replacing an existing file at that pa
 | `height` | number | `200` | Output height in pixels. When `show_time_axis` is enabled, height must exceed 32 pixels. |
 | `amplitude_scale` | string | `lin` | Waveform scale: `lin`, `log`, `sqrt`, or `cbrt`. |
 | `background_color` | string | transparent black | Background color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, or `rgba(r,g,b,a)`. |
-| `waveform_color` | string | white | Waveform color. Accepts FFmpeg color names, `#RRGGBB` (with or without `#`), `rgb(r,g,b)`, or `rainbow`. |
-| `axis_color` | string | `white` | Time-axis line, ticks, and label color. Accepts FFmpeg color names, `RRGGBB` (with or without `#`), or `rgb(r,g,b)`. Alpha-bearing formats are not accepted. |
-| `marker_color` | string | `yellow` | Moving video playhead color. Accepts FFmpeg color names, `RRGGBB` (with or without `#`), or `rgb(r,g,b)`. Alpha-bearing formats are not accepted. |
+| `waveform_color` | string | white | Waveform color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, `rgba(r,g,b,a)`, or `rainbow`. |
+| `axis_color` | string | `white` | Time-axis line, ticks, and label color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, or `rgba(r,g,b,a)`. |
+| `marker_color` | string | `yellow` | Moving video playhead color. Accepts FFmpeg color names, `RRGGBB` or `RRGGBBAA` (with or without `#`), `rgb(r,g,b)`, or `rgba(r,g,b,a)`. |
 | `split_channel` | boolean | `false` | Render stereo channels in separate vertical halves. Requires stereo audio. |
 | `start_time` | number | `0` | Start of the selected audio range, in seconds. |
 | `end_time` | number or `null` | `null` | End of the selected range, in seconds. `null` uses the end of the input. Must be greater than `start_time`. |
 | `show_time_axis` | boolean | `false` | Add a labeled time axis with major and minor ticks below the waveform. The axis also appears on image output. |
 | `quiet` | boolean | `true` | Suppress FFmpeg progress and log output. |
 
-Color channel values in `rgb()` and `rgba()` must be from 0 to 255. The alpha value in `rgba()` must be from 0 to 1. Named colors are validated using the installed FFmpeg build.
+Color channel values in `rgb()` and `rgba()` must be from 0 to 255. The alpha value in `rgba()` must be from 0 to 1. `rainbow` is available only for `waveform_color`. Named colors are validated using the installed FFmpeg build.
 
 ## Example
 
