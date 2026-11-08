@@ -28,12 +28,13 @@ VIDEO_DURATION=
 WAVEFORM_HEIGHT=
 AXIS_HEIGHT=32
 VIDEO_FPS=30
+CONFIG_FILE=
 
 function check_dependencies() {
   local dependency
   local missing=()
 
-  for dependency in ffmpeg ffprobe jq; do
+  for dependency in "$@"; do
     command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
   done
 
@@ -41,6 +42,51 @@ function check_dependencies() {
     printf 'Missing required dependencies: %s\n' "${missing[*]}" >&2
     printf 'Install the missing packages and run this script again.\n' >&2
     exit 1
+  fi
+}
+
+function usage() {
+  printf 'Usage: %s --config PATH\n' "${0##*/}"
+  printf '\nOptions:\n'
+  printf '  -c, --config PATH  Path to the JSON configuration file\n'
+  printf '  -h, --help         Show this help message\n'
+}
+
+function parse_arguments() {
+  local parsed_options
+
+  if ! parsed_options=$(getopt -o c:h --long config:,help -- "$@"); then
+    usage >&2
+    exit 2
+  fi
+  eval set -- "$parsed_options"
+
+  while true; do
+    case "$1" in
+      -c|--config)
+        CONFIG_FILE="$2"
+        shift 2
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --)
+        shift
+        break
+        ;;
+    esac
+  done
+
+  if (($# > 0)); then
+    printf 'Unexpected positional argument: %s\n' "$1" >&2
+    usage >&2
+    exit 2
+  fi
+  if [[ -z "$CONFIG_FILE" ]]; then
+    printf 'A config path is required; use -c or --config.\n' >&2
+    usage >&2
+    exit 2
   fi
 }
 
@@ -455,8 +501,10 @@ function build_colors() {
 }
 
 function main() {
-  check_dependencies
-  load_config "$1"
+  check_dependencies getopt
+  parse_arguments "$@"
+  check_dependencies ffmpeg ffprobe jq
+  load_config "$CONFIG_FILE"
   validate_dimensions
   print_config_summary
   build_colors

@@ -5,7 +5,7 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 ## Requirements
 
 - Bash
-- `ffmpeg`, `ffprobe`, and `jq` (the script reports all missing dependencies before processing)
+- `getopt`, `ffmpeg`, `ffprobe`, and `jq` (the script reports missing dependencies before processing)
 - FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
 
 ## Usage
@@ -14,8 +14,10 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 2. Run the script with the config path:
 
 ```bash
-./generate_waveform.sh ./config.json
+./generate_waveform.sh --config ./config.json
 ```
+
+Use `-c` instead of `--config`, or pass `-h`/`--help` to print usage.
 
 The script writes to the path in `output`, replacing an existing file at that path.
 
