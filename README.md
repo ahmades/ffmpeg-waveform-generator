@@ -5,8 +5,7 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 ## Requirements
 
 - Bash
-- FFmpeg and `ffprobe`
-- `jq`
+- `ffmpeg`, `ffprobe`, and `jq` (the script reports all missing dependencies before processing)
 - FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
 
 ## Usage

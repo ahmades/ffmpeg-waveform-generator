@@ -29,6 +29,21 @@ WAVEFORM_HEIGHT=
 AXIS_HEIGHT=32
 VIDEO_FPS=30
 
+function check_dependencies() {
+  local dependency
+  local missing=()
+
+  for dependency in ffmpeg ffprobe jq; do
+    command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
+  done
+
+  if ((${#missing[@]} > 0)); then
+    printf 'Missing required dependencies: %s\n' "${missing[*]}" >&2
+    printf 'Install the missing packages and run this script again.\n' >&2
+    exit 1
+  fi
+}
+
 function load_config() {
   local config="$1"
   INPUT=$(
@@ -440,6 +455,7 @@ function build_colors() {
 }
 
 function main() {
+  check_dependencies
   load_config "$1"
   validate_dimensions
   print_config_summary
