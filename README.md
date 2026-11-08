@@ -6,6 +6,7 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 
 - Bash
 - `getopt`, `ffmpeg`, `ffprobe`, and `jq` (the script reports missing dependencies before processing)
+- YAD, `tail`, and `setsid` for the optional graphical form
 - FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
 
 ## Usage
@@ -18,6 +19,24 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 ```
 
 Use `-c` instead of `--config`, or pass `-h`/`--help` to print usage.
+
+### YAD form
+
+Launch the graphical form with:
+
+```bash
+./yad_waveform_generator.sh
+```
+
+This requires YAD. The form opens by itself; use the `Log` button to open the
+live generator log in a separate window while keeping the form open. This avoids
+YAD's X11-only embedded notebook mode and works on Wayland. Color
+picker buttons are paired with editable color values so FFmpeg color syntax and
+`rainbow` can be entered directly. Boolean options use aligned switch controls.
+Load, Save, Save as, Generate, Stop, Log, and Exit are grouped in the dialog's
+bottom button bar. The form reopens with its current values after each action. Generate
+uses the current form values and a per-session config under `/tmp`, independently
+of Load, Save, or Save as.
 
 The script writes to the path in `output`, replacing an existing file at that path.
 
