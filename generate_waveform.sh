@@ -337,10 +337,7 @@ function build_waveform_color() {
 
 function build_filter() {
   local waveform_audio_label
-  local waveform_geq_options=",format=rgba"
-  if [[ -n "$WAVEFORM_GEQ_OPTIONS" ]]; then
-    waveform_geq_options+=",geq=${WAVEFORM_GEQ_OPTIONS}"
-  fi
+  local waveform_geq_options=""
 
   VIDEO_OUTPUT=false
   if is_video_output || [[ "$SHOW_TIME_AXIS" == "true" ]]; then
@@ -359,40 +356,56 @@ function build_filter() {
     VIDEO_OUTPUT=true
     waveform_audio_label=waveform_audio
     FILTER+=",asplit=2[waveform_audio][output_audio];"
-    FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION},format=rgba[background];"
+    FILTER+="color=c='${BACKGROUND_FFMPEG}':"
+    FILTER+="s=${WIDTH}x${HEIGHT}:r=${VIDEO_FPS}:"
+    FILTER+="d=${VIDEO_DURATION},format=rgba[background];"
   else
     waveform_audio_label=trimmed_audio
     FILTER+="[${waveform_audio_label}];"
-    FILTER+="color=c='${BACKGROUND_FFMPEG}':s=${WIDTH}x${HEIGHT}:r=1:d=1,format=rgba[background];"
+    FILTER+="color=c='${BACKGROUND_FFMPEG}':"
+    FILTER+="s=${WIDTH}x${HEIGHT}:r=1:d=1,"
+    FILTER+="format=rgba[background];"
   fi
-  local waveform_geq_options=""
   if [[ -n "$WAVEFORM_GEQ_OPTIONS" ]]; then
     waveform_geq_options+=",geq=${WAVEFORM_GEQ_OPTIONS}"
   fi
   if [[ "$SPLIT_CHANNEL" == "true" ]]; then
     local top_height=$(((WAVEFORM_HEIGHT + 1) / 2))
     local bottom_height=$((WAVEFORM_HEIGHT / 2))
-    FILTER+="[${waveform_audio_label}]channelsplit=channel_layout=stereo[left_audio][right_audio];"
-    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[left_waveform];"
-    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[right_waveform];"
+    FILTER+="[${waveform_audio_label}]"
+    FILTER+="channelsplit=channel_layout=stereo"
+    FILTER+="[left_audio][right_audio];"
+    FILTER+="[left_audio]showwavespic=s=${WIDTH}x${top_height}:"
+    FILTER+="colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:"
+    FILTER+="filter=peak,format=rgba${waveform_geq_options}[left_waveform];"
+    FILTER+="[right_audio]showwavespic=s=${WIDTH}x${bottom_height}:"
+    FILTER+="colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:"
+    FILTER+="filter=peak,format=rgba${waveform_geq_options}[right_waveform];"
     FILTER+="[left_waveform][right_waveform]vstack=inputs=2[waveform];"
   else
-    FILTER+="[${waveform_audio_label}]showwavespic=s=${WIDTH}x${WAVEFORM_HEIGHT}:colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:filter=peak,format=rgba${waveform_geq_options}[waveform];"
+    FILTER+="[${waveform_audio_label}]showwavespic=s=${WIDTH}x${WAVEFORM_HEIGHT}:"
+    FILTER+="colors=${SHOWWAVES_BASE_COLOR}:scale=${AMPLITUDE_SCALE}:"
+    FILTER+="filter=peak,format=rgba${waveform_geq_options}[waveform];"
   fi
   if [[ "$VIDEO_OUTPUT" == "true" ]]; then
-    FILTER+="[background][waveform]overlay=format=auto:alpha=straight,format=yuv420p[composite];"
-    FILTER+="color=c='${MARKER_FFMPEG}':s=2x${WAVEFORM_HEIGHT}:r=${VIDEO_FPS}:d=${VIDEO_DURATION}[marker];"
-    FILTER+="[composite][marker]overlay=x='(W-w)*t/${VIDEO_DURATION}':y=0:shortest=1:format=auto[marked];"
+    FILTER+="[background][waveform]overlay=format=auto:alpha=straight,"
+    FILTER+="format=yuv420p[composite];"
+    FILTER+="color=c='${MARKER_FFMPEG}':s=2x${WAVEFORM_HEIGHT}:"
+    FILTER+="r=${VIDEO_FPS}:d=${VIDEO_DURATION}[marker];"
+    FILTER+="[composite][marker]overlay=x='(W-w)*t/${VIDEO_DURATION}':"
+    FILTER+="y=0:shortest=1:format=auto[marked];"
     if [[ "$SHOW_TIME_AXIS" == "true" ]]; then
       append_time_axis marked '[video]'
     else
       FILTER+="[marked]null[video]"
     fi
   elif [[ "$SHOW_TIME_AXIS" == "true" ]]; then
-    FILTER+="[background][waveform]overlay=format=auto:alpha=straight:shortest=1,format=rgba[composite];"
+    FILTER+="[background][waveform]overlay=format=auto:alpha=straight:"
+    FILTER+="shortest=1,format=rgba[composite];"
     append_time_axis composite ''
   else
-    FILTER+="[background][waveform]overlay=format=auto:alpha=straight:shortest=1,format=rgba"
+    FILTER+="[background][waveform]overlay=format=auto:alpha=straight:"
+    FILTER+="shortest=1,format=rgba"
   fi
 }
 
