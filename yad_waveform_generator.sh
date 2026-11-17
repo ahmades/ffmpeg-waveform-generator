@@ -2,7 +2,11 @@
 
 set -euo pipefail
 
+DEPENDENCIES=(yad jq mktemp dirname tail setsid flock rm)
+
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source "$SCRIPT_DIR/logging.sh"
+source "$SCRIPT_DIR/check_dependencies.sh"
 SCRIPT_PATH="$SCRIPT_DIR/${BASH_SOURCE[0]##*/}"
 GENERATOR="$SCRIPT_DIR/generate_waveform.sh"
 TITLE='FFmpeg waveform generator'
@@ -13,20 +17,6 @@ LOG_FILE=${LOG_FILE-}
 PID_FILE=${PID_FILE-}
 SAVED_PATH_FILE=${SAVED_PATH_FILE-}
 LOG_WINDOW_PID_FILE=${LOG_WINDOW_PID_FILE-}
-
-function check_dependencies() {
-  local dependency
-  local missing=()
-
-  for dependency in "$@"; do
-    command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
-  done
-
-  if ((${#missing[@]} > 0)); then
-    printf 'Missing required dependencies: %s\n' "${missing[*]}" >&2
-    exit 1
-  fi
-}
 
 function log_message() {
   printf '%s\n' "$*" >> "$LOG_FILE"
@@ -389,7 +379,7 @@ function main() {
     internal_action "$@"
     return
   fi
-  check_dependencies yad jq mktemp dirname tail setsid flock rm
+  check_dependencies "${DEPENDENCIES[@]}"
 
   SESSION_DIR=$(mktemp -d "/tmp/ffmpeg_waveform_generator-${BASHPID}-XXXXXXXXXX")
   SESSION_CONFIG="$SESSION_DIR/config.json"

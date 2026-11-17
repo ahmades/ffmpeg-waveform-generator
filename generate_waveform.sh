@@ -2,6 +2,10 @@
 
 set -euo pipefail
 
+SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source "$SCRIPT_DIR/logging.sh"
+source "$SCRIPT_DIR/check_dependencies.sh"
+
 DEPENDENCIES=(getopt ffmpeg ffprobe jq)
 
 INPUT=
@@ -31,76 +35,6 @@ WAVEFORM_HEIGHT=
 AXIS_HEIGHT=32
 VIDEO_FPS=30
 CONFIG_FILE=
-
-function log() {
-  local category="$1"
-  local format="$2" 
-  shift 2
-
-  case "$category" in
-    INFO|ERR|WARN|DEV|SYS) ;;
-    *) category=UNKNOWN ;;
-  esac
-
-  local timestamp
-  printf -v timestamp '[%(%Y:%m:%d %H:%M:%S)T][%s] ' -1 "$category"
-  local message
-  # shellcheck disable=SC2059
-  printf -v message -- "$format" "$@"
-  printf '%s%s\n' "$timestamp" "$message" >&2
-}
-
-function run_logged() {
-  local label=
-  local category=SYS 
-  local parsed_options
-  if ! parsed_options=$(getopt -o '' --long label:,category: -- "$@"); then
-    log DEV 'Usage: run_logged [--label LABEL] [--category CATEGORY] -- COMMAND [ARGUMENT ...]'
-    return 2
-  fi
-  eval set -- "$parsed_options"
-  while true; do
-    case "$1" in
-      --label)
-        label="$2"
-        shift 2
-        ;;
-      --category)
-        category="$2"
-        shift 2
-        ;;
-      --)
-        shift
-        break
-        ;;
-    esac
-  done
-  (($# > 0)) || {
-    log DEV 'Usage: run_logged [--label LABEL] [--category CATEGORY] -- COMMAND [ARGUMENT ...]'
-    return 2
-  }
-  [[ -n "$label" ]] || label=${1##*/}
-
-  "$@" 2>&1 |
-    while IFS= read -r line; do
-      log "$category" "$label: %s" "$line"
-    done
-}
-
-function check_dependencies() {
-  local dependency
-  local missing=()
-
-  for dependency in "${DEPENDENCIES[@]}"; do
-    command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
-  done
-
-  if ((${#missing[@]} > 0)); then
-    log ERR 'Missing required dependencies: %s' "${missing[*]}"
-    log ERR 'Install the missing packages and run this script again.'
-    exit 1
-  fi
-}
 
 function usage() {
   printf 'Usage: %s --config PATH\n' "${0##*/}"
@@ -558,7 +492,7 @@ function build_colors() {
 }
 
 function main() {
-  check_dependencies
+  check_dependencies "${DEPENDENCIES[@]}"
   parse_arguments "$@"
   load_config
   validate_dimensions
