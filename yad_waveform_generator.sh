@@ -290,6 +290,7 @@ function show_form() {
     --button="Log:$log_command" \
     --button='Exit:0' \
     --width=760 \
+    --fixed \
     --height=700 2>> "$LOG_FILE"
 }
 

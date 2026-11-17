@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+DEPENDENCIES=(getopt ffmpeg ffprobe jq)
+
 INPUT=
 OUTPUT=
 WIDTH=
@@ -30,17 +32,72 @@ AXIS_HEIGHT=32
 VIDEO_FPS=30
 CONFIG_FILE=
 
+function log() {
+  local category="$1"
+  local format="$2" 
+  shift 2
+
+  case "$category" in
+    INFO|ERR|WARN|DEV|SYS) ;;
+    *) category=UNKNOWN ;;
+  esac
+
+  local timestamp
+  printf -v timestamp '[%(%Y:%m:%d %H:%M:%S)T][%s] ' -1 "$category"
+  local message
+  # shellcheck disable=SC2059
+  printf -v message -- "$format" "$@"
+  printf '%s%s\n' "$timestamp" "$message" >&2
+}
+
+function run_logged() {
+  local label=
+  local category=SYS 
+  local parsed_options
+  if ! parsed_options=$(getopt -o '' --long label:,category: -- "$@"); then
+    log DEV 'Usage: run_logged [--label LABEL] [--category CATEGORY] -- COMMAND [ARGUMENT ...]'
+    return 2
+  fi
+  eval set -- "$parsed_options"
+  while true; do
+    case "$1" in
+      --label)
+        label="$2"
+        shift 2
+        ;;
+      --category)
+        category="$2"
+        shift 2
+        ;;
+      --)
+        shift
+        break
+        ;;
+    esac
+  done
+  (($# > 0)) || {
+    log DEV 'Usage: run_logged [--label LABEL] [--category CATEGORY] -- COMMAND [ARGUMENT ...]'
+    return 2
+  }
+  [[ -n "$label" ]] || label=${1##*/}
+
+  "$@" 2>&1 |
+    while IFS= read -r line; do
+      log "$category" "$label: %s" "$line"
+    done
+}
+
 function check_dependencies() {
   local dependency
   local missing=()
 
-  for dependency in "$@"; do
+  for dependency in "${DEPENDENCIES[@]}"; do
     command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
   done
 
   if ((${#missing[@]} > 0)); then
-    printf 'Missing required dependencies: %s\n' "${missing[*]}" >&2
-    printf 'Install the missing packages and run this script again.\n' >&2
+    log ERR 'Missing required dependencies: %s' "${missing[*]}"
+    log ERR 'Install the missing packages and run this script again.'
     exit 1
   fi
 }
@@ -56,7 +113,7 @@ function parse_arguments() {
   local parsed_options
 
   if ! parsed_options=$(getopt -o c:h --long config:,help -- "$@"); then
-    usage >&2
+    run_logged --category INFO -- usage
     exit 2
   fi
   eval set -- "$parsed_options"
@@ -79,19 +136,19 @@ function parse_arguments() {
   done
 
   if (($# > 0)); then
-    printf 'Unexpected positional argument: %s\n' "$1" >&2
-    usage >&2
+    log ERR 'Unexpected positional argument: %s\n' "$1"
+    run_logged --category INFO -- usage
     exit 2
   fi
   if [[ -z "$CONFIG_FILE" ]]; then
-    printf 'A config path is required; use -c or --config.\n' >&2
-    usage >&2
+    log ERR 'A config path is required; use -c or --config.\n'
+    run_logged --category INFO -- usage
     exit 2
   fi
 }
 
 function load_config() {
-  local config="$1"
+  local config="$CONFIG_FILE"
   INPUT=$(
     jq -er '
       if (.input | type) == "string" and (.input | test("\\S")) then
@@ -198,8 +255,8 @@ function print_config_summary() {
     end_time_label="end of input"
   fi
 
-  printf 'Waveform configuration\n'
-  printf '  %-18s %s\n' \
+  log INFO 'Waveform configuration\n'
+  log INFO '  %-18s %s\n' \
     'Input:' "$INPUT" \
     'Output:' "$OUTPUT" \
     'Dimensions:' "${WIDTH} x ${HEIGHT}" \
@@ -217,17 +274,17 @@ function print_config_summary() {
 function validate_dimensions() {
   ((WIDTH > 0 && HEIGHT > 0))
   if [[ "$SPLIT_CHANNEL" == "true" ]] && ((HEIGHT < 2)); then
-    echo "Height must be at least 2 when split_channel is enabled." >&2
+    log ERR 'Height must be at least 2 when split_channel is enabled.'
     exit 1
   fi
   if [[ "$SHOW_TIME_AXIS" == "true" ]] && ((HEIGHT <= AXIS_HEIGHT)); then
-    echo "Height must be greater than ${AXIS_HEIGHT} when show_time_axis is enabled." >&2
+    log ERR 'Height must be greater than %d when show_time_axis is enabled.' "$AXIS_HEIGHT"
     exit 1
   fi
   if [[ -n "$END_TIME" ]] && jq -en --arg start "$START_TIME" --arg end "$END_TIME" '$end | tonumber > ($start | tonumber)' >/dev/null; then
     :
   elif [[ -n "$END_TIME" ]]; then
-    echo "end_time must be greater than start_time." >&2
+    log ERR 'end_time must be greater than start_time.'
     exit 1
   fi
 }
@@ -250,7 +307,7 @@ function resolve_video_duration() {
   local input_duration
   input_duration=$(ffprobe -v error -show_entries format=duration \
     -of default=noprint_wrappers=1:nokey=1 "$INPUT") || {
-    echo "Could not determine input duration for the time axis or video marker." >&2
+    log ERR 'Could not determine input duration for the time axis or video marker.'
     exit 1
   }
   VIDEO_DURATION=$(jq -ner \
@@ -262,7 +319,7 @@ function resolve_video_duration() {
      | (if $end == "" then $input_duration else [$input_duration, ($end | tonumber)] | min end) as $finish
      | select($finish > $start)
      | $finish - $start' 2>/dev/null) || {
-    echo "The selected input range has no measurable duration." >&2
+    log ERR 'The selected input range has no measurable duration.'
     exit 1
   }
 }
@@ -355,17 +412,17 @@ function build_color() {
     green=$((10#${BASH_REMATCH[2]}))
     blue=$((10#${BASH_REMATCH[3]}))
     alpha=$(jq -en --arg alpha "${BASH_REMATCH[4]}" '$alpha | tonumber | select(. >= 0 and . <= 1)') || {
-      echo "${label} alpha must be between 0 and 1." >&2
+      log ERR '%s alpha must be between 0 and 1.' "$label"
       return 1
     }
   else
-    echo "Invalid ${label} '$value'; use an FFmpeg color name, RRGGBB, RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a)." >&2
+    log ERR 'Invalid %s %q; use an FFmpeg color name, RRGGBB, RRGGBBAA, rgb(r,g,b), or rgba(r,g,b,a).' "$label" "$value"
     return 1
   fi
 
   if [[ "$is_preset" == "false" ]]; then
     if ((red > 255 || green > 255 || blue > 255)); then
-      echo "${label} RGB values must be between 0 and 255." >&2
+      log ERR '%s RGB values must be between 0 and 255.' "$label"
       return 1
     fi
     printf -v rgb '%02x%02x%02x' "$red" "$green" "$blue"
@@ -481,13 +538,13 @@ function generate_waveform() {
   else
     output_args+=("-frames:v" "1" "-update" "1")
   fi
-  ffmpeg -y \
+  run_logged --label FFmpeg -- ffmpeg -y \
     -i "$INPUT" \
     -filter_complex "$FILTER" \
     "${other_args[@]}" \
     "${output_args[@]}" \
-    "$OUTPUT"
-  echo "Generated: $OUTPUT"
+    "$OUTPUT"  2>&1
+  log INFO 'Generated: %s' "$OUTPUT"
 }
 
 function build_colors() {
@@ -501,10 +558,9 @@ function build_colors() {
 }
 
 function main() {
-  check_dependencies getopt
+  check_dependencies
   parse_arguments "$@"
-  check_dependencies ffmpeg ffprobe jq
-  load_config "$CONFIG_FILE"
+  load_config
   validate_dimensions
   print_config_summary
   build_colors
