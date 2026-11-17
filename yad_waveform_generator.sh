@@ -19,7 +19,10 @@ SAVED_PATH_FILE=${SAVED_PATH_FILE-}
 LOG_WINDOW_PID_FILE=${LOG_WINDOW_PID_FILE-}
 
 function log_message() {
-  printf '%s\n' "$*" >> "$LOG_FILE"
+  local category="$1"
+  local format="$2"
+  shift 2
+  log "$category" "$format" "$@" >> "$LOG_FILE" 2>&1
 }
 
 function write_config() {
@@ -136,7 +139,7 @@ function load_config_fields() {
   local start end show_axis split quiet
 
   if ! jq -e 'type == "object"' "$selected" >/dev/null 2>&1; then
-    log_message "Could not load configuration: $selected is not a valid JSON object."
+    log_message WARN 'Could not load configuration: %s is not a valid JSON object.' "$selected"
     return 1
   fi
 
@@ -168,27 +171,27 @@ function load_config_fields() {
 function save_current_config() {
   local target="$1"
   if ! write_config "$target" "${FORM_VALUES[@]}"; then
-    log_message "Could not save configuration to $target. Check the numeric fields."
+    log_message ERR 'Could not save configuration to %s. Check the numeric fields.' "$target"
     return 1
   fi
   printf '%s\n' "$target" > "$SAVED_PATH_FILE"
-  log_message "Saved configuration: $target"
+  log_message INFO "Saved configuration: $target"
 }
 
 function run_generator() {
   local status
 
   printf '%s\n' "$BASHPID" > "$PID_FILE"
-  log_message 'Generating waveform from the current form values.'
+  log_message INFO 'Generating waveform from the current form values.'
   set +e
   "$GENERATOR" --config "$SESSION_CONFIG"
   status=$?
   set -e
   rm -f -- "$PID_FILE"
   if ((status == 0)); then
-    log_message 'Generation completed successfully.'
+    log_message INFO 'Generation completed successfully.'
   else
-    log_message "Generation failed with exit status $status."
+    log_message ERR 'Generation failed with exit status %d.' "$status"
   fi
   exit "$status"
 }
@@ -197,16 +200,16 @@ function stop_generator() {
   local pid
 
   if [[ ! -s "$PID_FILE" ]]; then
-    log_message 'No generation process is running.'
+    log_message INFO 'No generation process is running.'
     return 0
   fi
   read -r pid < "$PID_FILE"
   if kill -0 -- "-$pid" 2>/dev/null; then
     kill -TERM -- "-$pid" 2>/dev/null || true
-    log_message 'Sent stop signal to the generation process.'
+    log_message INFO 'Sent stop signal to the generation process.'
   else
     rm -f -- "$PID_FILE"
-    log_message 'The generation process has already stopped.'
+    log_message INFO 'The generation process has already stopped.'
   fi
 }
 
@@ -224,7 +227,7 @@ function internal_action() {
       stop_generator
       ;;
     *)
-      log_message "Unknown internal action: $action"
+      log_message ERR 'Unknown internal action: %s' "$action"
       return 2
       ;;
   esac
@@ -281,7 +284,9 @@ function show_form() {
     --button='Exit:0' \
     --width=760 \
     --fixed \
-    --height=700 2>> "$LOG_FILE"
+    --height=700 2> >(while IFS= read -r line; do
+      log WARN 'YAD: %s' "$line" >> "$LOG_FILE" 2>&1
+    done)
 }
 
 function update_picked_colors() {
@@ -322,13 +327,13 @@ function run_form_loop() {
       10|12|14|16)
         IFS=$'\x1f' read -r -a FORM_VALUES <<< "$output"
         if ((${#FORM_VALUES[@]} != 18)); then
-          log_message "YAD returned ${#FORM_VALUES[@]} form values; expected 18."
+          log_message WARN 'YAD returned %d form values; expected 18.' "${#FORM_VALUES[@]}"
           continue
         fi
         update_picked_colors "${previous_picker_values[@]}"
         ;;
       *)
-        log_message "YAD form exited with status $status."
+        log_message WARN 'YAD form exited with status %d.' "$status"
         return "$status"
         ;;
     esac
@@ -338,7 +343,7 @@ function run_form_loop() {
         if selected=$(choose_load_path); then
           if load_config_fields "$selected"; then
             printf '%s\n' "$selected" > "$SAVED_PATH_FILE"
-            log_message "Loaded configuration: $selected"
+            log_message INFO 'Loaded configuration: %s' "$selected"
           fi
         fi
         ;;
@@ -352,11 +357,11 @@ function run_form_loop() {
         ;;
       16)
         if [[ -s "$PID_FILE" ]] && kill -0 -- "-$(<"$PID_FILE")" 2>/dev/null; then
-          log_message 'Generation is already running; stop it before starting another run.'
+          log_message WARN 'Generation is already running; stop it before starting another run.'
         elif write_config "$SESSION_CONFIG" "${FORM_VALUES[@]}"; then
           setsid "$SCRIPT_PATH" --action run-generator >> "$LOG_FILE" 2>&1 </dev/null &
         else
-          log_message 'Could not create the session config. Check the numeric fields.'
+          log_message ERR 'Could not create the session config. Check the numeric fields.'
         fi
         ;;
     esac
