@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-DEPENDENCIES=(yad jq mktemp dirname tail setsid flock rm)
+DEPENDENCIES=(yad jq mktemp dirname tail setsid flock)
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/logging.sh"
@@ -375,7 +375,7 @@ function show_log_window() {
   flock -n "$lock_fd" || return 0
   printf '%s\n' "$BASHPID" > "$LOG_WINDOW_PID_FILE"
   trap 'rm -f -- "$LOG_WINDOW_PID_FILE"' EXIT
-  tail -n +1 -F "$LOG_FILE" | yad --title="$TITLE - Log" --text-info --tail --no-buttons || true
+  tail -n +1 -F "$LOG_FILE" | yad --title="$TITLE - Log" --text-info --tail --wrap --no-buttons || true
 }
 
 function main() {
@@ -403,6 +403,7 @@ function main() {
     '#ffffff' white '#ffff00' yellow '#ffffff' white \
     0 0 FALSE FALSE TRUE
   )
+
   run_form_loop
 }
 
