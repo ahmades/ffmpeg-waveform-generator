@@ -5,10 +5,11 @@ set -euo pipefail
 DEPENDENCIES=(yad jq mktemp dirname tail setsid flock)
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-source "$SCRIPT_DIR/logging.sh"
-source "$SCRIPT_DIR/check_dependencies.sh"
+PROJECT_DIR=$(dirname -- "$SCRIPT_DIR")
+source "$PROJECT_DIR/src/logging.sh"
+source "$PROJECT_DIR/src/check_dependencies.sh"
 SCRIPT_PATH="$SCRIPT_DIR/${BASH_SOURCE[0]##*/}"
-GENERATOR="$SCRIPT_DIR/generate_waveform.sh"
+GENERATOR="$PROJECT_DIR/src/generate_waveform.sh"
 TITLE='FFmpeg waveform generator'
 
 SESSION_DIR=${SESSION_DIR-}

@@ -15,7 +15,7 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 2. Run the script with the config path:
 
 ```bash
-./generate_waveform.sh --config ./config.json
+./src/generate_waveform.sh --config ./config.json
 ```
 
 Use `-c` instead of `--config`, or pass `-h`/`--help` to print usage.
@@ -25,7 +25,7 @@ Use `-c` instead of `--config`, or pass `-h`/`--help` to print usage.
 Launch the graphical form with:
 
 ```bash
-./yad_waveform_generator.sh
+./yad/yad_waveform_generator.sh
 ```
 
 This requires YAD. The form opens by itself; use the `Log` button to open the
