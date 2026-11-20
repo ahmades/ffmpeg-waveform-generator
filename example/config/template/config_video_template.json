@@ -1,0 +1,16 @@
+{
+  "input": "./input/sample.${INPUT_AUDIO_FORMAT}",
+  "output": "./output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_VIDEO_FORMAT}",
+  "width": 1600,
+  "height": 400,
+  "amplitude_scale": "cbrt",
+  "background_color": "rgb(0,0,0)",
+  "waveform_color": "rainbow",
+  "marker_color": "white",
+  "axis_color": "#FFFFFF",
+  "start_time": 0,
+  "end_time": 10,
+  "show_time_axis": true,
+  "split_channel": true,
+  "quiet": false
+}

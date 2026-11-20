@@ -1,0 +1,13 @@
+{
+  "input": "./input/sample.${INPUT_AUDIO_FORMAT}",
+  "output": "./output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_IMAGE_FORMAT}",
+  "width": 1600,
+  "height": 400,
+  "amplitude_scale": "log",
+  "background_color": "rgba(0,0,0,0)",
+  "waveform_color": "darkorange",
+  "start_time": 0,
+  "end_time": null,
+  "split_channel": false,
+  "quiet": false
+}
