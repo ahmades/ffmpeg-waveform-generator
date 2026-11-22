@@ -1,0 +1,8 @@
+{
+  "input": "test/fixtures/sample.wav",
+  "output": "test/fixtures/output.png",
+  "width": 64,
+  "height": 32,
+  "show_time_axis": true,
+  "quiet": true
+}

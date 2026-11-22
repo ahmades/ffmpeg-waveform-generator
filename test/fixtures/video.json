@@ -1,0 +1,16 @@
+{
+  "input": "test/fixtures/sample.wav",
+  "output": "test/fixtures/output.mp4",
+  "width": 64,
+  "height": 64,
+  "amplitude_scale": "sqrt",
+  "background_color": "rgb(0,0,0)",
+  "waveform_color": "rainbow",
+  "axis_color": "white",
+  "marker_color": "yellow",
+  "start_time": 0,
+  "end_time": 1,
+  "show_time_axis": true,
+  "split_channel": true,
+  "quiet": true
+}

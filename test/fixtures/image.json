@@ -1,0 +1,13 @@
+{
+  "input": "test/fixtures/sample.wav",
+  "output": "test/fixtures/output.png",
+  "width": 64,
+  "height": 32,
+  "amplitude_scale": "lin",
+  "background_color": "rgb(0,0,0)",
+  "waveform_color": "white",
+  "start_time": 0,
+  "end_time": null,
+  "split_channel": false,
+  "quiet": true
+}

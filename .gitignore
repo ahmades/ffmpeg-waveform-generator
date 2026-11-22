@@ -1,6 +1,9 @@
 dev/
+
 example/sample/midi/
 example/config/matrix/
 example/input/
 example/output/
+
+reports/
 
