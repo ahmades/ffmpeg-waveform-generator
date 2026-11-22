@@ -12,19 +12,29 @@ BASHUNIT_PARALLEL_RUN=true
 BASHUNIT_SIMPLE_OUTPUT=false
 BASHUNIT_DEFAULT_PATH="test"
 BASHUNIT_SHOW_HEADER=true
-BASHUNIT_HEADER_ASCII_ART=true
+BASHUNIT_HEADER_ASCII_ART=false
 BASHUNIT_SHOW_EXECUTION_TIME=true
 BASHUNIT_PROFILE=true
 
 BASHUNIT_OUTPUT_FORMAT=text
-BASHUNIT_LOG_JUNIT=reports/test/report.xml
 
-BASHUNIT_COVERAGE=true
+BASHUNIT_COVERAGE_ENGINE=auto
 BASHUNIT_COVERAGE_MIN=90
 BASHUNIT_COVERAGE_PATHS=src
-BASHUNIT_COVERAGE_REPORT=reports/coverage/lcov/report.info
-BASHUNIT_COVERAGE_REPORT_HTML=reports/coverage/html
 BASHUNIT_COVERAGE_SHOW_FUNCTIONS=true
 BASHUNIT_COVERAGE_SHOW_UNCOVERED=true
-BASHUNIT_COVERAGE_SHOW_LINE_HITS=true
+BASHUNIT_COVERAGE_SHOW_LINE_HITS=false
 
+[suite:unit]
+paths = test/unit
+log-junit=reports/test/unit/report.xml
+report-html=reports/test/unit/report.html
+coverage = true
+coverage-report=reports/coverage/unit/lcov/report.info
+coverage-report-html=reports/coverage/unit/html
+
+[suite:integration]
+paths = test/integration
+log-junit=reports/test/integration/report.xml
+report-html=reports/test/integration/report.html
+coverage = false

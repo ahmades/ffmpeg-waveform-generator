@@ -1,6 +1,6 @@
 {
-  "input": "./input/sample.${INPUT_AUDIO_FORMAT}",
-  "output": "./output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_VIDEO_FORMAT}",
+  "input": "${WORK_DIR_JSON}/input/sample.${INPUT_AUDIO_FORMAT}",
+  "output": "${WORK_DIR_JSON}/output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_VIDEO_FORMAT}",
   "width": 1600,
   "height": 400,
   "amplitude_scale": "cbrt",
@@ -9,7 +9,7 @@
   "marker_color": "white",
   "axis_color": "#FFFFFF",
   "start_time": 0,
-  "end_time": 10,
+  "end_time": ${VIDEO_END_TIME},
   "show_time_axis": true,
   "split_channel": true,
   "quiet": false

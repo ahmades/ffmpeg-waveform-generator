@@ -6,7 +6,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/logging.sh"
 source "$SCRIPT_DIR/check_dependencies.sh"
 
-DEPENDENCIES=(getopt ffmpeg ffprobe jq)
+DEPENDENCIES=(getopt ffmpeg ffprobe jq mimetype)
 
 INPUT=
 OUTPUT=
@@ -48,7 +48,7 @@ function parse_arguments() {
 
   if ! parsed_options=$(getopt -o c:h --long config:,help -- "$@"); then
     run_logged --category INFO -- usage
-    exit 2
+    exit 1
   fi
   eval set -- "$parsed_options"
 
@@ -83,104 +83,105 @@ function parse_arguments() {
 
 function load_config() {
   local config="$CONFIG_FILE"
-  INPUT=$(
-    jq -er '
-      if (.input | type) == "string" and (.input | test("\\S")) then
-        .input
-      else
-        error("input must be specified as a non-empty string")
-      end
-    ' "$config"
-  )
-  OUTPUT=$(
-    jq -er '
-      if (.output | type) == "string" and (.output | test("\\S")) then
-        .output
-      else
-        error("output must be specified as a non-empty string")
-      end
-    ' "$config"
-  )
-  WIDTH=$(
-    jq -er '
-      if .width == null then 600
-      elif (.width | type) == "number" and .width > 0 then .width
-      else error("width must be a non-negative number or null")
-      end
-    ' "$config"
-  )
-  HEIGHT=$(
-    jq -er '
-      if .height == null then 200
-      elif (.height | type) == "number" and .height > 0 then .height
-      else error("height must be a non-negative number or null")
-      end
-    ' "$config"
-  )
-  AMPLITUDE_SCALE=$(
-    jq -er '
-      (if .amplitude_scale == null then "lin" else .amplitude_scale end) as $scale
-      | if ($scale | IN("lin", "log", "sqrt", "cbrt")) then $scale
-        else error("amplitude_scale must be one of: lin, log, sqrt, cbrt")
-        end
-    ' "$config"
-  )
-  BACKGROUND_COLOR=$(
-    jq -r '
-      .background_color
-      // .["background color"]
-      // "rgba(0,0,0,0)"
-    ' "$config"
-  )
-  WAVEFORM_COLOR=$(
-    jq -r '
-      .waveform_color
-      // .["waveform_color color"]
-      // "rgb(255, 255, 255)"
-    ' "$config"
-  )
-  AXIS_COLOR=$(jq -r '.axis_color // "white"' "$config")
-  MARKER_COLOR=$(jq -r '.marker_color // "yellow"' "$config")
-  SPLIT_CHANNEL=$(
-    jq -r '
-      if .split_channel == null then false
-      elif (.split_channel | type) == "boolean" then .split_channel
-      else error("split_channel must be a boolean")
-      end
-    ' "$config"
-  )
-  START_TIME=$(
-    jq -er '
-      if .start_time == null then 0
-      elif (.start_time | type) == "number" and .start_time >= 0 then .start_time
-      else error("start_time must be a non-negative number")
-      end
-    ' "$config"
-  )
-  END_TIME=$(
-    jq -er '
-      if .end_time == null then ""
-      elif (.end_time | type) == "number" and .end_time >= 0 then .end_time
-      else error("end_time must be a non-negative number or null")
-      end
-    ' "$config"
-  )
-  SHOW_TIME_AXIS=$(
-    jq -r '
-      if .show_time_axis == null then false
-      elif (.show_time_axis | type) == "boolean" then .show_time_axis
-      else error("show_time_axis must be a boolean")
-      end
-    ' "$config"
-  )
-  QUIET=$(
-    jq -r '
-      if .quiet == null then true
-      elif (.quiet | type) == "boolean" then .quiet
-      else error("quiet must be a boolean")
-      end
-    ' "$config"
-  )
+  local parsed
+  local -a values
+
+  if ! parsed=$(jq -er '
+    [
+      # Required paths
+      (if (.input | type) == "string" and (.input | test("\\S")) then
+         .input
+       else
+         error("input must be specified as a non-empty string")
+       end),
+
+      (if (.output | type) == "string" and (.output | test("\\S")) then
+         .output
+       else
+         error("output must be specified as a non-empty string")
+       end),
+
+      # Dimensions
+      (if .width == null then 600
+       elif (.width | type) == "number" and .width > 0 then .width
+       else
+         error("width must be a non-negative number or null")
+       end),
+
+      (if .height == null then 200
+       elif (.height | type) == "number" and .height > 0 then .height
+       else
+         error("height must be a non-negative number or null")
+       end),
+
+      # Rendering options
+      ((if .amplitude_scale == null then "lin" else .amplitude_scale end) as $scale |
+       if ($scale | IN("lin", "log", "sqrt", "cbrt")) then
+         $scale
+       else
+         error("amplitude_scale must be one of: lin, log, sqrt, cbrt")
+       end),
+
+      (.background_color // .["background color"] // "rgba(0,0,0,0)"),
+      (.waveform_color // .["waveform_color color"] // "rgb(255, 255, 255)"),
+      (.axis_color // "white"),
+      (.marker_color // "yellow"),
+
+      # Boolean options
+      (if .split_channel == null then false
+       elif (.split_channel | type) == "boolean" then .split_channel
+       else
+         error("split_channel must be a boolean")
+       end),
+
+      (if .start_time == null then 0
+       elif (.start_time | type) == "number" and .start_time >= 0 then .start_time
+       else
+         error("start_time must be a non-negative number")
+       end),
+
+      (if .end_time == null then ""
+       elif (.end_time | type) == "number" and .end_time >= 0 then .end_time
+       else
+         error("end_time must be a non-negative number or null")
+       end),
+
+      (if .show_time_axis == null then false
+       elif (.show_time_axis | type) == "boolean" then .show_time_axis
+       else
+         error("show_time_axis must be a boolean")
+       end),
+
+      (if .quiet == null then true
+       elif (.quiet | type) == "boolean" then .quiet
+       else
+         error("quiet must be a boolean")
+       end)
+    ] | .[] | tostring
+  ' "$config"); then
+    return 1
+  fi
+
+  mapfile -t values <<<"$parsed"
+  if ((${#values[@]} != 14)); then
+    log ERR 'Could not load a complete configuration.'
+    return 1
+  fi
+
+  INPUT="${values[0]}"
+  OUTPUT="${values[1]}"
+  WIDTH="${values[2]}"
+  HEIGHT="${values[3]}"
+  AMPLITUDE_SCALE="${values[4]}"
+  BACKGROUND_COLOR="${values[5]}"
+  WAVEFORM_COLOR="${values[6]}"
+  AXIS_COLOR="${values[7]}"
+  MARKER_COLOR="${values[8]}"
+  SPLIT_CHANNEL="${values[9]}"
+  START_TIME="${values[10]}"
+  END_TIME="${values[11]}"
+  SHOW_TIME_AXIS="${values[12]}"
+  QUIET="${values[13]}"
 }
 
 function print_config_summary() {
@@ -232,30 +233,45 @@ function is_ffmpeg_color_name() {
 }
 
 function is_video_output() {
-  local extension="${OUTPUT##*.}"
-  extension=${extension,,}
-  [[ "$extension" =~ ^(avi|m4v|mkv|mov|mp4|webm)$ ]]
+    local mime_type
+    mime_type=$(mimetype --brief -- "${OUTPUT##*/}")
+    [[ "$mime_type" == video/* ]]
 }
 
-function resolve_video_duration() {
-  local input_duration
-  input_duration=$(ffprobe -v error -show_entries format=duration \
-    -of default=noprint_wrappers=1:nokey=1 "$INPUT") || {
-    log ERR 'Could not determine input duration for the time axis or video marker.'
-    exit 1
-  }
-  VIDEO_DURATION=$(jq -ner \
+function probe_input_duration() {
+  ffprobe \
+    -v error \
+    -show_entries format=duration \
+    -of default=noprint_wrappers=1:nokey=1 \
+    "$INPUT"
+}
+
+function calculate_video_duration() {
+  local input_duration="$1"
+
+  jq -ner \
     --arg input "$input_duration" \
     --arg start "$START_TIME" \
     --arg end "$END_TIME" \
     '($input | tonumber) as $input_duration
-     | ($start | tonumber) as $start
-     | (if $end == "" then $input_duration else [$input_duration, ($end | tonumber)] | min end) as $finish
-     | select($finish > $start)
-     | $finish - $start' 2>/dev/null) || {
+    | ($start | tonumber) as $start
+    | (if $end == "" then $input_duration else [$input_duration, ($end | tonumber)] | min end) as $finish
+    | select($finish > $start)
+    | $finish - $start' 2>/dev/null
+}
+
+function resolve_video_duration() {
+  local input_duration
+
+  if ! input_duration=$(probe_input_duration); then
+    log ERR 'Could not determine input duration for the time axis or video marker.'
+    exit 1
+  fi
+
+  if ! VIDEO_DURATION=$(calculate_video_duration "$input_duration"); then
     log ERR 'The selected input range has no measurable duration.'
     exit 1
-  }
+  fi
 }
 
 function format_axis_time() {
@@ -482,11 +498,11 @@ function generate_waveform() {
 }
 
 function build_colors() {
-  build_color background_color "$BACKGROUND_COLOR"
+  build_color background_color "$BACKGROUND_COLOR" || return 1
   BACKGROUND_FFMPEG=$COLOR_FFMPEG
-  build_color axis_color "$AXIS_COLOR"
+  build_color axis_color "$AXIS_COLOR" || return 1
   AXIS_FFMPEG=$COLOR_FFMPEG
-  build_color marker_color "$MARKER_COLOR"
+  build_color marker_color "$MARKER_COLOR" || return 1
   MARKER_FFMPEG=$COLOR_FFMPEG
   build_waveform_color
 }
@@ -494,12 +510,14 @@ function build_colors() {
 function main() {
   check_dependencies "${DEPENDENCIES[@]}"
   parse_arguments "$@"
-  load_config
-  validate_dimensions
+  load_config || return 1
+  validate_dimensions || return 1
   print_config_summary
-  build_colors
-  build_filter
-  generate_waveform
+  build_colors || return 1
+  build_filter || return 1
+  generate_waveform || return 1
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

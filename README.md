@@ -5,9 +5,12 @@ Generate a waveform image or a video containing the waveform, source audio, and 
 ## Requirements
 
 - Bash
-- Command line usage: `getopt`, `ffmpeg`, `ffprobe`, and `jq` (the script reports missing dependencies before processing)
-- Optional graphical YAD form: `yad`, `setsid` and `flock` (the script reports missing dependencies before processing)
+- Command line usage: `getopt`, `ffmpeg`, `ffprobe`, `jq`, and `mimetype`.
+- Optional graphical YAD form: `yad`, `setsid`, `flock`, and everything required by command line usage.
+- Example: `abc2midi`, `fluidsynth`, `envsubst`, and everything required by command line usage.
 - FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
+
+All scripts reports missing dependencies before processing.
 
 ## Usage
 
@@ -81,30 +84,42 @@ Color channel values in `rgb()` and `rgba()` must be from 0 to 255. The alpha va
 This workflow demonstrates the genartion of waveforms using common combinations of audio input formats
 and image/video output formats.
 
-Run it from the repository with:
-
+For the usage, run from the repository
 ```bash
-SOUNDFONT="/usr/share/soundfonts/FluidR3_GM.sf2" ./example/run_example.sh
+./example/run_example.sh help
 ```
-### Ausio sample generation
+
+To generate waveforms, run
+```bash
+SOUNDFONT="/usr/share/soundfonts/FluidR3_GM.sf2" ./example/run_example.sh run --work-dir /tmp/waveform-example
+```
+`SOUNDFONT` can be exported rather than passed to the script. More information regarding this variable is provided below. Another variable that can be set or exported is `VIDEO_END_TIME`. If not set, `VIDEO_END_TIME=10` (s) is used. The purpose of this variable is to shorten the run time while generating meaningful video output.
+
+The required `--work-dir` path contains generated MIDI, input audio, matrix configurations, and waveform outputs. There is no default work directory. To remove the generated files while keeping unrelated files in that directory, run
+```bash
+./example/run_example.sh clean --work-dir /tmp/waveform-example
+```
+
+### Audio sample generation
 Audio file generation is not normally part of the usage. The script creates a (hopefully) original, non-copyrighted audio sample for the purpose of demonstration. In a typical workflow, the user provides a pre-existing audio file.
 
-The script uses `abc2midi` to convert the ABC tune `example/sample/abc/sample.abc` to
-`example/sample/midi/sample.mid`, then `fluidsynth` to synthesize
-`example/input/sample.wav`. This conversion requires a sound font. The script uses `FluidR3_GM.sf2`, which is available in `/usr/share/soundfonts` via the package `soundfont-fluid`. Adjust the `SOUNDFONT` environment if the sound fonts are stored elsewhere.
+The script uses `abc2midi` to convert the ABC tune `example/assets/sample/sample.abc` to
+`<work-dir>/sample/midi/sample.mid`, then `fluidsynth` to synthesize
+`<work-dir>/input/sample.wav`. This conversion requires a sound font. The script uses `FluidR3_GM.sf2`, which is available in `/usr/share/soundfonts` via the package `soundfont-fluid`. Adjust the `SOUNDFONT` environment if the sound fonts are stored elsewhere.
 
 
  `ffmpeg` is then used to generate MP3, OGG, and FLAC from the WAV file
 for use as inputs. The naming convention of the generated inputs is:
 ```text
-example/input/sample.<audio-format>
+<work-dir>/input/sample.<audio-format>
 ```
 
-Two json configuration templates are made available. The image template `example/config/template/config_image_template.json`
+### Configurations generation
+Two json configuration templates are made available. The image template `example/assets/config/config_image_template.json`
 ```json
 {
-  "input": "./input/sample.${INPUT_AUDIO_FORMAT}",
-  "output": "./output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_IMAGE_FORMAT}",
+  "input": "<work-dir>/input/sample.${INPUT_AUDIO_FORMAT}",
+  "output": "<work-dir>/output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_IMAGE_FORMAT}",
   "width": 1600,
   "height": 400,
   "amplitude_scale": "log",
@@ -116,11 +131,11 @@ Two json configuration templates are made available. The image template `example
   "quiet": false
 }
 ```
-produces a dark orange single-channel waveform with logarithmic amplitude scaling. The whole duration of the sample is used. The video template `example/config/template/config_video_template.json`
+produces a dark orange single-channel waveform with logarithmic amplitude scaling. The whole duration of the sample is used. The video template `example/assets/config/config_video_template.json`
 ```json
 {
-  "input": "./input/sample.${INPUT_AUDIO_FORMAT}",
-  "output": "./output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_VIDEO_FORMAT}",
+  "input": "<work-dir>/input/sample.${INPUT_AUDIO_FORMAT}",
+  "output": "<work-dir>/output/waveform_from_${INPUT_AUDIO_FORMAT}.${OUTPUT_VIDEO_FORMAT}",
   "width": 1600,
   "height": 400,
   "amplitude_scale": "cbrt",
@@ -129,7 +144,7 @@ produces a dark orange single-channel waveform with logarithmic amplitude scalin
   "marker_color": "white",
   "axis_color": "#FFFFFF",
   "start_time": 0,
-  "end_time": 10,
+  "end_time": ${VIDEO_END_TIME},
   "show_time_axis": true,
   "split_channel": true,
   "quiet": false
@@ -137,20 +152,52 @@ produces a dark orange single-channel waveform with logarithmic amplitude scalin
 ```
 produces a split-channel rainbow-coloured waveform with cubic-root amplitude scaling, with white playhead marker and time axis.
 
-The environment variables in the values of the `input` and `output` keys are substituted with the following values:
+The environment variables in the values of the `input` and `output` keys are substituted with the selected work directory and format values:
+- `WORK_DIR_JSON`: the JSON-escaped absolute path provided with `--work-dir`
 - `INPUT_AUDIO_FORMAT`: `wav`, `mp3`, `ogg`, and `flac`
 - `OUTPUT_IMAGE_FORMAT`: `png`, `jpeg`, `webp`, and `avif`
 - `OUTPUT_VIDEO_FORMAT`: `avi`, `mkv`, `mov`, `mp4`, and `webm`
+So is the variable `VIDEO_END_TIME` in `example/assets/config/config_video_template.json`.
 
-A matrix of 36 json configurations are created in `example/config/matrix`:
+With the default format lists, a matrix of 36 JSON configurations is created in `<work-dir>/config/matrix`:
 - 16 image configurations: 4 input audio formats × 4 image output formats
 - 20 videos configurations: 4 input audio formats × 5 video output formats
 The naming convention for the generated configurations is:
 ```text
-example/config/matrix/config_<audio-format>_to_<image-or-video-format>.json
+<work-dir>/config/matrix/config_<audio-format>_to_<image-or-video-format>.json
 ```
 The naming convention for the waveforms generated by `src/run_example.sh` is:
 
 ```text
-example/output/waveform_from_<audio-format>.<image-or-video-format>
+<work-dir>/output/waveform_from_<audio-format>.<image-or-video-format>
 ```
+## Testing and coverage
+The [Bashunit](https://bashunit.com/) framework is used to perform unit and integration tests, and to measure coverage. Follow [these instructions](https://bashunit.com/installation#installation) to install Bashunit. Various installation options are available. Here the [shell installer](https://bashunit.com/installation#install-sh) is used:
+```bash
+curl -fsSL https://bashunit.com/install.sh | bash -s /path/to/desired/installation/directory
+```
+Ro run all the tests, use
+```bash
+/path/to/desired/installation/directory/bashunit
+```
+To run the unit tests only, use
+```bash
+/path/to/desired/installation/directory/bashunit --suite unit_tests
+```
+This will also estimate the coverage.
+
+To run the integration tests only, use
+```bash
+/path/to/desired/installation/directory/bashunit --suite integration_tests
+```
+
+### Integration-test prerequisites
+
+The integration suite requires:
+
+- FFmpeg, `ffprobe`, `jq`, `mimetype`, and `envsubst`
+- `mediainfo` for validating the generated example formats
+- `/usr/share/soundfonts/FluidR3_GM.sf2` for the example workflow
+- `abc2midi`, `fluidsynth`, and GNU `parallel` for synthesizing and generating the example outputs
+
+On Debian/Ubuntu, these may be provided by `ffmpeg`, `jq`, `gettext-base`, `file`, `mediainfo`, `abc2midi`, `fluidsynth`, `parallel`, and `fluid-soundfont-gm`. Package names vary by distribution.
