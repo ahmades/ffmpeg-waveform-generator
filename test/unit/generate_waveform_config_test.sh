@@ -13,7 +13,7 @@ function tear_down() {
 
 function write_test_config() {
   CONFIG_FILE="$TEST_TMP_DIR/load_config.json"
-  printf '%s\n' "$1" >"$CONFIG_FILE"
+  printf '%s\n' "$1" > "$CONFIG_FILE"
 }
 
 function assert_load_config_fails() {
@@ -87,24 +87,21 @@ function test_load_config_rejects_invalid_dimensions() {
     '{"input":"fixture.wav","output":"fixture.png","width":0}' \
     '{"input":"fixture.wav","output":"fixture.png","width":"64"}' \
     '{"input":"fixture.wav","output":"fixture.png","height":-1}' \
-    '{"input":"fixture.wav","output":"fixture.png","height":false}'
-  do
+    '{"input":"fixture.wav","output":"fixture.png","height":false}'; do
     write_test_config "$config"
     assert_load_config_fails
   done
 }
 
 function test_load_config_rejects_invalid_amplitude_scale() {
-  for scale in '"median"' '12' 'true'
-  do
+  for scale in '"median"' '12' 'true'; do
     write_test_config "{\"input\":\"fixture.wav\",\"output\":\"fixture.png\",\"amplitude_scale\":$scale}"
     assert_load_config_fails
   done
 }
 
 function test_load_config_rejects_invalid_boolean_fields() {
-  for field in split_channel show_time_axis quiet
-  do
+  for field in split_channel show_time_axis quiet; do
     write_test_config "{\"input\":\"fixture.wav\",\"output\":\"fixture.png\",\"$field\":\"true\"}"
     assert_load_config_fails
   done
@@ -115,8 +112,7 @@ function test_load_config_rejects_invalid_time_ranges() {
     '{"input":"fixture.wav","output":"fixture.png","start_time":-1}' \
     '{"input":"fixture.wav","output":"fixture.png","start_time":"0"}' \
     '{"input":"fixture.wav","output":"fixture.png","end_time":-1}' \
-    '{"input":"fixture.wav","output":"fixture.png","end_time":"1"}'
-  do
+    '{"input":"fixture.wav","output":"fixture.png","end_time":"1"}'; do
     write_test_config "$config"
     assert_load_config_fails
   done
@@ -195,8 +191,7 @@ function mock_incomplete_jq_output() {
 }
 
 function test_load_config_accepts_all_amplitude_scales() {
-  for scale in lin log sqrt cbrt
-  do
+  for scale in lin log sqrt cbrt; do
     write_test_config "{\"input\":\"fixture.wav\",\"output\":\"fixture.png\",\"amplitude_scale\":\"$scale\"}"
     load_config
     assert_same "$scale" "$AMPLITUDE_SCALE"

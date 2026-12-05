@@ -38,7 +38,7 @@ function test_parse_arguments_fails_without_config() {
 }
 
 function test_script_entry_point_prints_usage_for_help() {
-  assert_exec '"$REPO_ROOT/src/generate_waveform.sh" --help' \
+  assert_exec "\"$REPO_ROOT/src/generate_waveform.sh\" --help" \
     --exit 0 \
     --stdout-contains 'Usage:'
 }

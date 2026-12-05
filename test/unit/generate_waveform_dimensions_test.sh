@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+# shellcheck disable=SC2034
+
 source_generator
 
 function assert_dimensions_rejects() {
@@ -59,15 +61,13 @@ function test_validate_dimensions_accepts_end_time_after_start() {
 }
 
 function test_validate_dimensions_rejects_zero_or_negative_width() {
-  for width in 0 -1
-  do
+  for width in 0 -1; do
     assert_dimensions_rejects "$width" 32 false false
   done
 }
 
 function test_validate_dimensions_rejects_zero_or_negative_height() {
-  for height in 0 -1
-  do
+  for height in 0 -1; do
     assert_dimensions_rejects 64 "$height" false false
   done
 }

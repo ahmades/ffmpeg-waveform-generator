@@ -6,7 +6,7 @@ function log() {
   shift 2
 
   case "$category" in
-    INFO|ERR|WARN|DEV|SYS) ;;
+    INFO | ERR | WARN | DEV | SYS) ;;
     *) category=UNKNOWN ;;
   esac
 
@@ -49,8 +49,8 @@ function run_logged() {
   }
   [[ -n "$label" ]] || label=${1##*/}
 
-  "$@" 2>&1 |
-    while IFS= read -r line; do
+  "$@" 2>&1 \
+    | while IFS= read -r line; do
       log "$category" "$label: %s" "$line"
     done
 }
