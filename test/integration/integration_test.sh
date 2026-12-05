@@ -19,25 +19,25 @@ function tear_down() {
 }
 
 function test_generate_static_png_fixture() {
-  assert_exec '"$REPO_ROOT/src/generate_waveform.sh" --config "$TEST_IMAGE_CONFIG"'
+  assert_exec "\"$REPO_ROOT/src/generate_waveform.sh\" --config \"$TEST_IMAGE_CONFIG\""
   assert_file_exists "$TEST_IMAGE_OUTPUT"
 }
 
 function test_generated_png_has_expected_dimensions() {
-  assert_exec '"$REPO_ROOT/src/generate_waveform.sh" --config "$TEST_IMAGE_CONFIG"'
-  assert_exec 'ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$TEST_IMAGE_OUTPUT"' --stdout '64,32'
+  assert_exec "\"$REPO_ROOT/src/generate_waveform.sh\" --config \"$TEST_IMAGE_CONFIG\""
+  assert_exec "ffprobe -v error -show_entries stream=width,height -of csv=p=0 \"$TEST_IMAGE_OUTPUT\"" --stdout '64,32'
 }
 
 function test_generate_video_fixture() {
-  assert_exec '"$REPO_ROOT/src/generate_waveform.sh" --config "$TEST_VIDEO_CONFIG"'
+  assert_exec "\"$REPO_ROOT/src/generate_waveform.sh\" --config \"$TEST_VIDEO_CONFIG\""
   assert_file_exists "$TEST_VIDEO_OUTPUT"
 }
 
 function test_generated_video_has_audio_and_expected_dimensions() {
-  assert_exec '"$REPO_ROOT/src/generate_waveform.sh" --config "$TEST_VIDEO_CONFIG"'
-  assert_exec 'ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 "$TEST_VIDEO_OUTPUT"' --stdout '64,64'
-  assert_exec 'ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$TEST_VIDEO_OUTPUT"' --stdout-contains 'audio'
-  assert_exec 'ffprobe -v error -show_entries stream=codec_type -of csv=p=0 "$TEST_VIDEO_OUTPUT"' --stdout-contains 'video'
+  assert_exec "\"$REPO_ROOT/src/generate_waveform.sh\" --config \"$TEST_VIDEO_CONFIG\""
+  assert_exec "ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 \"$TEST_VIDEO_OUTPUT\"" --stdout '64,64'
+  assert_exec "ffprobe -v error -show_entries stream=codec_type -of csv=p=0 \"$TEST_VIDEO_OUTPUT\"" --stdout-contains 'audio'
+  assert_exec "ffprobe -v error -show_entries stream=codec_type -of csv=p=0 \"$TEST_VIDEO_OUTPUT\"" --stdout-contains 'video'
 }
 
 function test_example_runner_generates_requested_formats() {
@@ -59,7 +59,7 @@ function test_example_runner_generates_requested_formats() {
       output_file="$work_dir/output/waveform_from_${input_format}.${output_format}"
 
       assert_file_exists "$output_file"
-      assert_exec 'mediainfo --Inform="General;%Format%" "$output_file"' --stdout "$expected_format"
+      assert_exec "mediainfo --Inform=\"General;%Format%\" \"$output_file\"" --stdout "$expected_format"
     done
 
     for index in "${!video_formats[@]}"; do
@@ -68,7 +68,7 @@ function test_example_runner_generates_requested_formats() {
       output_file="$work_dir/output/waveform_from_${input_format}.${output_format}"
 
       assert_file_exists "$output_file"
-      assert_exec 'mediainfo --Inform="General;%Format%" "$output_file"' --stdout "$expected_format"
+      assert_exec "mediainfo --Inform=\"General;%Format%\" \"$output_file\"" --stdout "$expected_format"
     done
   done
 }

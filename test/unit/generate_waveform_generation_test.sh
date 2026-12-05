@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 
+# shellcheck disable=SC2034
+
 source_generator
 
+# shellcheck disable=SC2034
 function set_up() {
   GENERATE_WAVEFORM_CALLS=()
 }

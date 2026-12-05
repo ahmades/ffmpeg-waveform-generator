@@ -29,7 +29,7 @@ jobs:
         with:
           check_filenames: true
           check_hidden: true
-          skip: ./.git,./images,*.json,*.css.tmpl
+          skip: ./.git,*.json
 
       - name: Syntax
         id: syntax
@@ -57,7 +57,7 @@ jobs:
           errors_found=0
           find . -type f -name "*.sh" | {
             while read -r script; do
-              if ! shfmt -ln bash -i 2 -d "$script" 2>&1; then
+              if ! shfmt -ln bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
                 echo "❌ Formatting error found in: $script"
                 errors_found=1
               fi
@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.sh' -exec shellcheck {} +
+          find . -type f -name '*.sh' -exec shellcheck --severity=style {} +
 
       - name: Aggregate status
         if: ${{ !cancelled() }}

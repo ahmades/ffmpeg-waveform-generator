@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+# shellcheck disable=SC2034
+
 source_generator
 
 function assert_dimensions_rejects() {

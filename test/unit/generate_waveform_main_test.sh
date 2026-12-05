@@ -2,6 +2,7 @@
 
 source_generator
 
+# shellcheck disable=SC2034
 function set_up() {
   DEPENDENCIES=(getopt ffmpeg ffprobe jq mimetype)
 }
