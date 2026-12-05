@@ -8,10 +8,10 @@ function set_up() {
   TEST_VIDEO_OUTPUT="$TEST_TMP_DIR/output.mp4"
   jq --arg input "$TEST_ROOT/fixtures/sample.wav" --arg output "$TEST_IMAGE_OUTPUT" \
     '.input = $input | .output = $output' \
-    "$TEST_ROOT/fixtures/image.json" >"$TEST_IMAGE_CONFIG"
+    "$TEST_ROOT/fixtures/image.json" > "$TEST_IMAGE_CONFIG"
   jq --arg input "$TEST_ROOT/fixtures/sample.wav" --arg output "$TEST_VIDEO_OUTPUT" \
     '.input = $input | .output = $output' \
-    "$TEST_ROOT/fixtures/video.json" >"$TEST_VIDEO_CONFIG"
+    "$TEST_ROOT/fixtures/video.json" > "$TEST_VIDEO_CONFIG"
 }
 
 function tear_down() {

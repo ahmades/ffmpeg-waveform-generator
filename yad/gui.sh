@@ -73,19 +73,19 @@ function color_picker_value() {
 
   if [[ "$value" =~ ^#?([[:xdigit:]]{6})([[:xdigit:]]{2})?$ ]]; then
     printf '#%s\n' "${BASH_REMATCH[1]}"
-  elif [[ "$value" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]] || \
-       [[ "$value" =~ ^rgba\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*[0-9]+([.][0-9]+)?[[:space:]]*\)$ ]]; then
+  elif [[ "$value" =~ ^rgb\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*\)$ ]] \
+    || [[ "$value" =~ ^rgba\([[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*([0-9]{1,3})[[:space:]]*,[[:space:]]*[0-9]+([.][0-9]+)?[[:space:]]*\)$ ]]; then
     red=$((10#${BASH_REMATCH[1]}))
     green=$((10#${BASH_REMATCH[2]}))
     blue=$((10#${BASH_REMATCH[3]}))
     printf '#%02x%02x%02x\n' "$red" "$green" "$blue"
   elif [[ "$value" == 'rainbow' ]]; then
     printf '#ffffff\n'
-  elif [[ "$value" =~ ^[[:alpha:]]+$ ]] && command -v ffmpeg >/dev/null 2>&1; then
+  elif [[ "$value" =~ ^[[:alpha:]]+$ ]] && command -v ffmpeg > /dev/null 2>&1; then
     rgb=$(
       ffmpeg -v error -f lavfi -i "color=c=$value:s=2x2:d=1" \
-        -frames:v 1 -f rawvideo -pix_fmt rgb24 - 2>/dev/null |
-        od -An -tx1 -N3 | tr -d '[:space:]'
+        -frames:v 1 -f rawvideo -pix_fmt rgb24 - 2> /dev/null \
+        | od -An -tx1 -N3 | tr -d '[:space:]'
     ) || rgb=
     if [[ "$rgb" =~ ^[[:xdigit:]]{6}$ ]]; then
       printf '#%s\n' "$rgb"
@@ -139,7 +139,7 @@ function load_config_fields() {
   local input output width height scale background waveform marker axis
   local start end show_axis split quiet
 
-  if ! jq -e 'type == "object"' "$selected" >/dev/null 2>&1; then
+  if ! jq -e 'type == "object"' "$selected" > /dev/null 2>&1; then
     log_message WARN 'Could not load configuration: %s is not a valid JSON object.' "$selected"
     return 1
   fi
@@ -205,8 +205,8 @@ function stop_generator() {
     return 0
   fi
   read -r pid < "$PID_FILE"
-  if kill -0 -- "-$pid" 2>/dev/null; then
-    kill -TERM -- "-$pid" 2>/dev/null || true
+  if kill -0 -- "-$pid" 2> /dev/null; then
+    kill -TERM -- "-$pid" 2> /dev/null || true
     log_message INFO 'Sent stop signal to the generation process.'
   else
     rm -f -- "$PID_FILE"
@@ -239,11 +239,11 @@ function cleanup() {
 
   if [[ -s "$PID_FILE" ]]; then
     read -r pid < "$PID_FILE"
-    kill -TERM -- "-$pid" 2>/dev/null || true
+    kill -TERM -- "-$pid" 2> /dev/null || true
   fi
   if [[ -s "$LOG_WINDOW_PID_FILE" ]]; then
     read -r pid < "$LOG_WINDOW_PID_FILE"
-    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    kill -TERM -- "-$pid" 2> /dev/null || kill -TERM "$pid" 2> /dev/null || true
   fi
   [[ -n "$SESSION_DIR" ]] && rm -rf -- "$SESSION_DIR"
 }
@@ -322,10 +322,10 @@ function run_form_loop() {
       status=$?
     fi
     case "$status" in
-      0|1|252)
+      0 | 1 | 252)
         return 0
         ;;
-      10|12|14|16)
+      10 | 12 | 14 | 16)
         IFS=$'\x1f' read -r -a FORM_VALUES <<< "$output"
         if ((${#FORM_VALUES[@]} != 18)); then
           log_message WARN 'YAD returned %d form values; expected 18.' "${#FORM_VALUES[@]}"
@@ -348,7 +348,7 @@ function run_form_loop() {
           fi
         fi
         ;;
-      12|14)
+      12 | 14)
         if ((status == 14)) || [[ ! -s "$SAVED_PATH_FILE" ]]; then
           target=$(choose_save_path 'waveform-config.json') || continue
         else
@@ -357,10 +357,10 @@ function run_form_loop() {
         save_current_config "$target"
         ;;
       16)
-        if [[ -s "$PID_FILE" ]] && kill -0 -- "-$(<"$PID_FILE")" 2>/dev/null; then
+        if [[ -s "$PID_FILE" ]] && kill -0 -- "-$(< "$PID_FILE")" 2> /dev/null; then
           log_message WARN 'Generation is already running; stop it before starting another run.'
         elif write_config "$SESSION_CONFIG" "${FORM_VALUES[@]}"; then
-          setsid "$SCRIPT_PATH" --action run-generator >> "$LOG_FILE" 2>&1 </dev/null &
+          setsid "$SCRIPT_PATH" --action run-generator >> "$LOG_FILE" 2>&1 < /dev/null &
         else
           log_message ERR 'Could not create the session config. Check the numeric fields.'
         fi
@@ -400,8 +400,8 @@ function main() {
   : > "$LOG_FILE"
 
   FORM_VALUES=(
-    '' '' 600 200 lin '#000000' 'rgba(0,0,0,0)' \
-    '#ffffff' white '#ffff00' yellow '#ffffff' white \
+    '' '' 600 200 lin '#000000' 'rgba(0,0,0,0)'
+    '#ffffff' white '#ffff00' yellow '#ffffff' white
     0 0 FALSE FALSE TRUE
   )
 

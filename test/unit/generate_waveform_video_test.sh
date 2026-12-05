@@ -13,7 +13,7 @@ function set_up() {
 
 function mock_mimetype() {
   case "${*: -1}" in
-    *.avi|*.AVI|*.avif|*.AVIF|*.mkv|*.MKV|*.mov|*.MOV|*.mp4|*.MP4|*.webm|*.WEBM)
+    *.avi | *.AVI | *.avif | *.AVIF | *.mkv | *.MKV | *.mov | *.MOV | *.mp4 | *.MP4 | *.webm | *.WEBM)
       printf 'video/test'
       ;;
     *)
@@ -25,15 +25,13 @@ function mock_mimetype() {
 function test_is_video_output_recognizes_supported_extensions() {
   bashunit::mock mimetype mock_mimetype
 
-  for output in fixture.avi fixture.avif fixture.MKV fixture.mov fixture.mp4 fixture.webm
-  do
+  for output in fixture.avi fixture.avif fixture.MKV fixture.mov fixture.mp4 fixture.webm; do
     OUTPUT="$output"
     is_video_output
     assert_successful_code
   done
 
-  for output in fixture.png fixture.jpg fixture.webp fixture.flac fixture.wav
-  do
+  for output in fixture.png fixture.jpg fixture.webp fixture.flac fixture.wav; do
     OUTPUT="$output"
     is_video_output
     assert_unsuccessful_code

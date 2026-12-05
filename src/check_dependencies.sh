@@ -5,7 +5,7 @@ function check_dependencies() {
   local missing=()
 
   for dependency in "$@"; do
-    command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
+    command -v "$dependency" > /dev/null 2>&1 || missing+=("$dependency")
   done
 
   if ((${#missing[@]} > 0)); then

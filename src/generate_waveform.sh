@@ -54,11 +54,11 @@ function parse_arguments() {
 
   while true; do
     case "$1" in
-      -c|--config)
+      -c | --config)
         CONFIG_FILE="$2"
         shift 2
         ;;
-      -h|--help)
+      -h | --help)
         usage
         exit 0
         ;;
@@ -162,7 +162,7 @@ function load_config() {
     return 1
   fi
 
-  mapfile -t values <<<"$parsed"
+  mapfile -t values <<< "$parsed"
   if ((${#values[@]} != 14)); then
     log ERR 'Could not load a complete configuration.'
     return 1
@@ -216,7 +216,7 @@ function validate_dimensions() {
     log ERR 'Height must be greater than %d when show_time_axis is enabled.' "$AXIS_HEIGHT"
     exit 1
   fi
-  if [[ -n "$END_TIME" ]] && jq -en --arg start "$START_TIME" --arg end "$END_TIME" '$end | tonumber > ($start | tonumber)' >/dev/null; then
+  if [[ -n "$END_TIME" ]] && jq -en --arg start "$START_TIME" --arg end "$END_TIME" '$end | tonumber > ($start | tonumber)' > /dev/null; then
     :
   elif [[ -n "$END_TIME" ]]; then
     log ERR 'end_time must be greater than start_time.'
@@ -229,13 +229,13 @@ function is_ffmpeg_color_name() {
   [[ "$value" =~ ^[[:alpha:]]+$ ]] || return 1
   ffmpeg -nostdin -v error -f lavfi \
     -i "color=c=${value}:s=1x1:d=1" \
-    -frames:v 1 -f null - >/dev/null 2>&1
+    -frames:v 1 -f null - > /dev/null 2>&1
 }
 
 function is_video_output() {
-    local mime_type
-    mime_type=$(mimetype --brief -- "${OUTPUT##*/}")
-    [[ "$mime_type" == video/* ]]
+  local mime_type
+  mime_type=$(mimetype --brief -- "${OUTPUT##*/}")
+  [[ "$mime_type" == video/* ]]
 }
 
 function probe_input_duration() {
@@ -257,7 +257,7 @@ function calculate_video_duration() {
     | ($start | tonumber) as $start
     | (if $end == "" then $input_duration else [$input_duration, ($end | tonumber)] | min end) as $finish
     | select($finish > $start)
-    | $finish - $start' 2>/dev/null
+    | $finish - $start' 2> /dev/null
 }
 
 function resolve_video_duration() {
@@ -493,7 +493,7 @@ function generate_waveform() {
     -filter_complex "$FILTER" \
     "${other_args[@]}" \
     "${output_args[@]}" \
-    "$OUTPUT"  2>&1
+    "$OUTPUT" 2>&1
   log INFO 'Generated: %s' "$OUTPUT"
 }
 
