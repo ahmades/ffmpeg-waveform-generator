@@ -47,6 +47,7 @@ jobs:
         run: |
           mkdir -p ${{ github.workspace }}/reports/test/integration
           mkdir -p ${{ github.workspace }}/reports/coverage/integration
+          EXPORT SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2
           bashunit --suite integration
       
       - name: Upload test and coverage reports

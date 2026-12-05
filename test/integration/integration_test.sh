@@ -50,7 +50,7 @@ function test_example_runner_generates_requested_formats() {
 
   assert_file_exists '/usr/share/soundfonts/FluidR3_GM.sf2'
   assert_command_available mediainfo
-  assert_exec "SOUNDFONT=/usr/share/soundfonts/FluidR3_GM.sf2 VIDEO_END_TIME=1 MAX_PARALLEL_JOBS=3 \"$REPO_ROOT/example/run_example.sh\" run --work-dir \"$work_dir\" -a wav,mp3,ogg,flac -i png,jpeg -v avi,mkv,mov,mp4"
+  assert_exec "VIDEO_END_TIME=1 MAX_PARALLEL_JOBS=3 \"$REPO_ROOT/example/run_example.sh\" run --work-dir \"$work_dir\" -a wav,mp3,ogg,flac -i png,jpeg -v avi,mkv,mov,mp4"
 
   for input_format in wav mp3 ogg flac; do
     for index in "${!image_formats[@]}"; do
