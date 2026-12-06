@@ -1,5 +1,8 @@
 # FFmpeg Waveform Generator
 
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Ftests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/unit/report.html)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fcoverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/unit/html/index.html)
+
 Generate a waveform image or a video containing the waveform, source audio, and a moving playhead. The waveform is rendered from the selected audio range.
 
 ## Requirements

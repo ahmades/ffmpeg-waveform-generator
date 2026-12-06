@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/readme-badges
 
 permissions:
   contents: read
@@ -13,6 +14,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    outputs:
+      pages_artifact_uploaded: ${{ steps.upload_pages.outcome == 'success' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -41,12 +44,16 @@ jobs:
             fluid-soundfont-gm
       
       - name: Unit tests and coverage
+        id: unit_tests
+        continue-on-error: true
         run: |
           mkdir -p ${{ github.workspace }}/reports/test/unit
           mkdir -p ${{ github.workspace }}/reports/coverage/unit
           bashunit --suite unit
       
       - name: Integration tests
+        id: integration_tests
+        continue-on-error: true
         run: |
           mkdir -p ${{ github.workspace }}/reports/test/integration
           mkdir -p ${{ github.workspace }}/reports/coverage/integration
@@ -59,8 +66,44 @@ jobs:
           name: reports
           path: ${{ github.workspace }}/reports
 
+      - name: Generate README badge data
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pages/badges
+
+          junit_summary=$(grep -m1 '<testsuites ' reports/test/unit/report.xml)
+          total_tests=$(sed -nE 's/.*tests="([0-9]+)".*/\1/p' <<< "$junit_summary")
+          failed_tests=$(sed -nE 's/.*failures="([0-9]+)".*/\1/p' <<< "$junit_summary")
+          skipped_tests=$(sed -nE 's/.*skipped="([0-9]+)".*/\1/p' <<< "$junit_summary")
+          errored_tests=$(sed -nE 's/.*errors="([0-9]+)".*/\1/p' <<< "$junit_summary")
+          passed_tests=$((total_tests - failed_tests - skipped_tests - errored_tests))
+          failed_tests=$((failed_tests + errored_tests))
+          test_color=brightgreen
+          if (( failed_tests > 0 )); then test_color=red; fi
+          jq -n \
+            --arg message "${passed_tests} passed, ${failed_tests} failed" \
+            --arg color "$test_color" \
+            '{schemaVersion: 1, label: "unit tests", message: $message, color: $color}' \
+            > pages/badges/tests.json
+
+          read -r covered_lines total_lines < <(
+            awk -F: '$1 == "LH" { covered += $2 } $1 == "LF" { total += $2 } END { print covered + 0, total + 0 }' \
+              reports/coverage/unit/lcov/report.info
+          )
+          coverage_percent=$(awk -v covered="$covered_lines" -v total="$total_lines" \
+            'BEGIN { if (total == 0) print "0.0"; else printf "%.1f", covered * 100 / total }')
+          coverage_color=$(awk -v coverage="$coverage_percent" \
+            'BEGIN { if (coverage < 60) print "red"; else if (coverage < 80) print "yellow"; else print "brightgreen" }')
+          jq -n \
+            --arg message "${coverage_percent}%" \
+            --arg color "$coverage_color" \
+            '{schemaVersion: 1, label: "coverage", message: $message, color: $color}' \
+            > pages/badges/coverage.json
+
       - name: Prepare GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
         shell: bash
         run: |
           set -euo pipefail
@@ -75,13 +118,18 @@ jobs:
           cp .github/pages/report-index.html pages/index.html
 
       - name: Upload GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
+        id: upload_pages
         uses: actions/upload-pages-artifact@v5
         with:
           path: pages
 
+      - name: Fail job if tests failed
+        if: steps.unit_tests.outcome == 'failure' || steps.integration_tests.outcome == 'failure'
+        run: exit 1
+
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges') && needs.tests.outputs.pages_artifact_uploaded == 'true'
     needs: tests
     runs-on: ubuntu-latest
     permissions:
