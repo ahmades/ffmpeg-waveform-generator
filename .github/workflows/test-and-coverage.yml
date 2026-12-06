@@ -70,13 +70,9 @@ jobs:
           cp reports/test/integration/report.html pages/test/integration/
           cp -R reports/coverage/unit/html/. pages/coverage/unit/html/
           cp .github/pages/test-report.css pages/test/report-theme.css
-          cp .github/pages/site-masthead.css pages/site-masthead.css
           for report in pages/test/unit/report.html pages/test/integration/report.html; do
-            sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../report-theme.css?v=${GITHUB_SHA}\">\\n  <link rel=\"stylesheet\" href=\"../../site-masthead.css?v=${GITHUB_SHA}\">\\n</head>|" "$report"
-            sed -i '/<body>/r .github/pages/site-masthead.html' "$report"
+            sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../report-theme.css?v=${GITHUB_SHA}\">\\n</head>|" "$report"
           done
-          sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../../../site-masthead.css?v=${GITHUB_SHA}\">\\n</head>|" pages/coverage/unit/html/index.html
-          sed -i '/<body>/r .github/pages/site-masthead.html' pages/coverage/unit/html/index.html
           cp .github/pages/report-index.html pages/index.html
 
       - name: Upload GitHub Pages artifact

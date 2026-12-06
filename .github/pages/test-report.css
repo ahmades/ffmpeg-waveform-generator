@@ -41,17 +41,6 @@ body > h1 {
   line-height: 1.15;
 }
 
-body > h1::before {
-  display: block;
-  margin-bottom: 16px;
-  color: var(--acid);
-  content: 'WAVEFORM / CI';
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-}
-
 table {
   width: 100%;
   margin: 0 0 30px;
