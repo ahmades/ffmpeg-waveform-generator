@@ -59,7 +59,8 @@ jobs:
           name: reports
           path: ${{ github.workspace }}/reports
 
-      - name: Prepare GitHub Pages site
+      - name: Prepare GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -73,7 +74,8 @@ jobs:
           done
           cp .github/pages/report-index.html pages/index.html
 
-      - name: Upload GitHub Pages artifact
+      - name: Upload GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: pages
