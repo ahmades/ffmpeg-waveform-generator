@@ -1,0 +1,57 @@
+name: Test and Coverage
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: TypedDevs/bashunit@v0
+        with:
+          directory: lib
+          add-to-path: 'true'
+          verify-checksum: 'true'
+          annotations: auto
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            util-linux \
+            ffmpeg \
+            jq \
+            libfile-mimeinfo-perl \
+            abcmidi \
+            fluidsynth \
+            gettext-base \
+            parallel \
+            mediainfo \
+            fluid-soundfont-gm
+      
+      - name: Unit tests and coverage
+        run: |
+          mkdir -p ${{ github.workspace }}/reports/test/unit
+          mkdir -p ${{ github.workspace }}/reports/coverage/unit
+          bashunit --suite unit
+      
+      - name: Integration tests
+        run: |
+          mkdir -p ${{ github.workspace }}/reports/test/integration
+          mkdir -p ${{ github.workspace }}/reports/coverage/integration
+          export SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2
+          bashunit --suite integration
+      
+      - name: Upload test and coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: ${{ github.workspace }}/reports
