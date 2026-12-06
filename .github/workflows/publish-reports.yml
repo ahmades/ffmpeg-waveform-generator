@@ -1,4 +1,4 @@
-name: Publish Test Reports
+name: Publish Reports
 
 on:
   workflow_run:
