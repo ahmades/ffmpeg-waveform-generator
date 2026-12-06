@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/readme-badges
 
 permissions:
   contents: read
@@ -66,7 +67,7 @@ jobs:
           path: ${{ github.workspace }}/reports
 
       - name: Generate README badge data
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
         shell: bash
         run: |
           set -euo pipefail
@@ -102,7 +103,7 @@ jobs:
             > pages/badges/coverage.json
 
       - name: Prepare GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
         shell: bash
         run: |
           set -euo pipefail
@@ -117,7 +118,7 @@ jobs:
           cp .github/pages/report-index.html pages/index.html
 
       - name: Upload GitHub Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges')
         id: upload_pages
         uses: actions/upload-pages-artifact@v5
         with:
@@ -128,7 +129,7 @@ jobs:
         run: exit 1
 
   deploy:
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.tests.outputs.pages_artifact_uploaded == 'true'
+    if: always() && github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/readme-badges') && needs.tests.outputs.pages_artifact_uploaded == 'true'
     needs: tests
     runs-on: ubuntu-latest
     permissions:
