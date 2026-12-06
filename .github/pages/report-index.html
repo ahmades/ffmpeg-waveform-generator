@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17221f">
+  <title>Reports</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root {
+      color-scheme: light;
+      --ink: #17221f;
+      --muted: #64716b;
+      --paper: #f3f5ef;
+      --line: #d8ded5;
+      --acid: #d6f36a;
+      --coral: #e77e63;
+      --teal: #4a9d91;
+      --mono: 'DM Mono', 'Courier New', monospace;
+      --sans: 'Manrope', 'Trebuchet MS', sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .skip-link {
+      position: absolute;
+      top: -48px;
+      left: 20px;
+      z-index: 2;
+      padding: 10px 14px;
+      background: var(--acid);
+      color: var(--ink);
+    }
+    .skip-link:focus { top: 16px; }
+    .masthead {
+      overflow: hidden;
+      background: var(--ink);
+      color: #f4f5ed;
+      border-bottom: 5px solid var(--acid);
+    }
+    .masthead-inner, main, footer {
+      width: min(100% - 48px, 1040px);
+      margin: 0 auto;
+    }
+    .masthead-inner { padding: 28px 0 42px; }
+    .topline, .run-meta, .section-heading, .report-link, footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topline { gap: 20px; }
+    .identity, .run-meta, .eyebrow, .report-type, .report-index, footer {
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .identity { display: flex; align-items: center; gap: 11px; font-size: 12px; }
+    .identity-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      background: var(--acid);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 500;
+    }
+    .run-meta { gap: 9px; color: #b7c1ba; font-size: 10px; }
+    .run-dot { width: 8px; height: 8px; background: var(--acid); border-radius: 50%; }
+    h1 {
+      max-width: 720px;
+      margin: 52px 0 14px;
+      font-size: 60px;
+      line-height: 0.98;
+      font-weight: 600;
+    }
+    h1 span { color: var(--acid); }
+    .masthead p { margin: 0; color: #b7c1ba; font-size: 15px; }
+    main { padding: 48px 0 72px; }
+    .section-heading { align-items: end; gap: 20px; margin-bottom: 16px; }
+    .eyebrow { margin: 0 0 8px; color: var(--muted); font-size: 10px; }
+    h2 { margin: 0; font-size: 23px; font-weight: 700; }
+    .section-note { margin: 0 0 3px; color: var(--muted); font-size: 13px; }
+    .report-list { border-top: 1px solid var(--line); }
+    .report-link {
+      min-height: 112px;
+      gap: 22px;
+      padding: 20px 14px 20px 8px;
+      border-bottom: 1px solid var(--line);
+      text-decoration: none;
+      transition: background-color 160ms ease, padding 160ms ease;
+      animation: arrive 420ms ease both;
+    }
+    .report-link:nth-child(2) { animation-delay: 80ms; }
+    .report-link:nth-child(3) { animation-delay: 160ms; }
+    .report-link:hover, .report-link:focus-visible { padding-right: 8px; padding-left: 16px; background: #e9eee4; }
+    .report-link:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+    .report-index {
+      display: grid;
+      flex: 0 0 52px;
+      width: 52px;
+      height: 52px;
+      place-items: center;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .report-link:nth-child(1) .report-index { background: var(--acid); }
+    .report-link:nth-child(2) .report-index { background: #f3a18a; }
+    .report-link:nth-child(3) .report-index { background: #91c9bd; }
+    .report-copy { flex: 1; }
+    .report-type { display: block; margin-bottom: 5px; color: var(--muted); font-size: 9px; }
+    .report-title { display: block; font-size: 19px; font-weight: 700; }
+    .report-format { color: var(--muted); font-family: var(--mono); font-size: 10px; text-transform: uppercase; }
+    .report-arrow { width: 34px; color: var(--ink); font-size: 23px; text-align: right; }
+    footer {
+      min-height: 66px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9px;
+    }
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(9px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 620px) {
+      .masthead-inner, main, footer { width: min(100% - 32px, 1040px); }
+      .masthead-inner { padding: 20px 0 34px; }
+      .run-meta { font-size: 8px; }
+      h1 { margin-top: 46px; font-size: 43px; }
+      .masthead p { max-width: 300px; font-size: 13px; line-height: 1.6; }
+      main { padding: 34px 0 48px; }
+      .section-heading { align-items: start; flex-direction: column; gap: 8px; }
+      .report-link { min-height: 102px; gap: 13px; padding-right: 4px; }
+      .report-index { flex-basis: 42px; width: 42px; height: 42px; }
+      .report-title { font-size: 16px; }
+      .report-format { display: none; }
+      footer { gap: 12px; font-size: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#reports">Skip to reports</a>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="topline">
+        <div class="identity"><span class="identity-mark" aria-hidden="true">W</span><span>Waveform / CI</span></div>
+        <div class="run-meta"><span class="run-dot" aria-hidden="true"></span><span>Build artifacts</span><span aria-hidden="true">/</span><span>HTML reports</span></div>
+      </div>
+      <h1>Test & coverage <span>reports</span></h1>
+      <p>Test results and coverage, collected from the latest workflow runs on the main branch.</p>
+    </div>
+  </header>
+  <main id="reports">
+    <div class="section-heading">
+      <div><p class="eyebrow">Report index / 03 files</p></div>
+      <p class="section-note">Choose a report to open the full view.</p>
+    </div>
+    <nav class="report-list" aria-label="Reports">
+      <a class="report-link" href="test/unit/report.html">
+        <span class="report-index" aria-hidden="true">01</span>
+        <span class="report-copy"><span class="report-type">Test suite / Unit</span><span class="report-title">Unit tests</span></span>
+        <span class="report-format">HTML report</span><span class="report-arrow" aria-hidden="true">&rarr;</span>
+      </a>
+      <a class="report-link" href="test/integration/report.html">
+        <span class="report-index" aria-hidden="true">02</span>
+        <span class="report-copy"><span class="report-type">Test suite / Integration</span><span class="report-title">Integration tests</span></span>
+        <span class="report-format">HTML report</span><span class="report-arrow" aria-hidden="true">&rarr;</span>
+      </a>
+      <a class="report-link" href="coverage/unit/html/index.html">
+        <span class="report-index" aria-hidden="true">03</span>
+        <span class="report-copy"><span class="report-type">Coverage / Source</span><span class="report-title">Code coverage</span></span>
+        <span class="report-format">HTML report</span><span class="report-arrow" aria-hidden="true">&rarr;</span>
+      </a>
+    </nav>
+  </main>
+  <footer><span>FFmpeg Waveform Generator</span></footer>
+</body>
+</html>

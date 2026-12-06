@@ -7,6 +7,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -55,3 +58,39 @@ jobs:
         with:
           name: reports
           path: ${{ github.workspace }}/reports
+
+      - name: Prepare GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pages/test/unit pages/test/integration pages/coverage/unit/html
+          cp reports/test/unit/report.html pages/test/unit/
+          cp reports/test/integration/report.html pages/test/integration/
+          cp -R reports/coverage/unit/html/. pages/coverage/unit/html/
+          cp .github/pages/test-report.css pages/test/report-theme.css
+          for report in pages/test/unit/report.html pages/test/integration/report.html; do
+            sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../report-theme.css?v=${GITHUB_SHA}\">\\n</head>|" "$report"
+          done
+          cp .github/pages/report-index.html pages/index.html
+
+      - name: Upload GitHub Pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: pages
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
