@@ -137,7 +137,25 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-h2 + table { margin-top: 0; }
+h2 + table {
+  margin-top: 0;
+  table-layout: fixed;
+}
+
+h2 + table th:nth-child(2),
+h2 + table td:nth-child(2) {
+  width: 120px;
+  text-align: center;
+}
+
+h2 + table th:nth-child(3),
+h2 + table td:nth-child(3) {
+  width: 120px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 td:first-child { overflow-wrap: anywhere; }
 td:last-child, th:last-child { white-space: nowrap; }
 
@@ -163,5 +181,9 @@ tr.snapshot td:nth-child(2) { color: #465e73; font-weight: 700; }
   body > table:first-of-type { margin-bottom: 20px; }
   body > table:first-of-type td { font-size: 17px; }
   body > p { margin-bottom: 28px; }
+  h2 + table th:nth-child(2),
+  h2 + table td:nth-child(2) { width: 88px; }
+  h2 + table th:nth-child(3),
+  h2 + table td:nth-child(3) { width: 96px; }
   h2 { margin-top: 30px; font-size: 14px; }
 }
