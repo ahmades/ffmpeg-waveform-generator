@@ -6,6 +6,11 @@ on:
   push:
     branches:
       - main
+      - feature/deploy-reports-to-pages
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -55,3 +60,47 @@ jobs:
         with:
           name: reports
           path: ${{ github.workspace }}/reports
+
+      - name: Prepare GitHub Pages site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p pages/test/unit pages/test/integration pages/coverage/unit/html
+          cp reports/test/unit/report.html pages/test/unit/
+          cp reports/test/integration/report.html pages/test/integration/
+          cp -R reports/coverage/unit/html/. pages/coverage/unit/html/
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html lang="en">' \
+            '<head><meta charset="utf-8"><title>Test and coverage reports</title></head>' \
+            '<body>' \
+            '<h1>Test and coverage reports</h1>' \
+            '<ul>' \
+            '<li><a href="test/unit/report.html">Unit test report</a></li>' \
+            '<li><a href="test/integration/report.html">Integration test report</a></li>' \
+            '<li><a href="coverage/unit/html/index.html">Unit coverage report</a></li>' \
+            '</ul>' \
+            '</body>' \
+            '</html>' > pages/index.html
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: pages
+
+  deploy:
+    if: |
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/deploy-reports-to-pages')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/deploy-reports-to-pages')
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
