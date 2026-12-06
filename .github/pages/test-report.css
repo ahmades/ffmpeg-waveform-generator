@@ -29,7 +29,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1 {
+body > h1 {
   width: 100vw;
   margin: 0 0 34px calc(50% - 50vw);
   padding: 38px max(calc((100vw - 1060px) / 2), 24px) 30px;
@@ -41,7 +41,7 @@ h1 {
   line-height: 1.15;
 }
 
-h1::before {
+body > h1::before {
   display: block;
   margin-bottom: 16px;
   color: var(--acid);
