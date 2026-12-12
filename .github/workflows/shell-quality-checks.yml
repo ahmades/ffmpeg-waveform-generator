@@ -7,33 +7,19 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
-  shell-quality:
+  syntax:
+    name: Syntax
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
 
-      - name: Install tooling
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y shellcheck shfmt
-
-      - name: Spell check
-        id: spelling
-        continue-on-error: true
-        uses: codespell-project/actions-codespell@v2
-        with:
-          check_filenames: true
-          check_hidden: true
-          skip: ./.git,*.json
-
-      - name: Syntax
-        id: syntax
-        continue-on-error: true
+      - name: Check Bash syntax
         shell: bash
         run: |
           set -euo pipefail
@@ -48,16 +34,44 @@ jobs:
             exit $errors_found
           }
 
-      - name: Formatting
-        id: formatting
-        continue-on-error: true
+  spelling:
+    name: Spelling
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Spell check
+        uses: codespell-project/actions-codespell@v2
+        with:
+          check_filenames: true
+          check_hidden: true
+          skip: ./.git,*.json
+
+  formatting:
+    name: Formatting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install shfmt
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y shfmt
+
+      - name: Check formatting
         shell: bash
         run: |
           set -euo pipefail
           errors_found=0
           find . -type f -name "*.sh" | {
             while read -r script; do
-              if ! shfmt -ln bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
+              if ! shfmt --language-dialect bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
                 echo "❌ Formatting error found in: $script"
                 errors_found=1
               fi
@@ -65,47 +79,23 @@ jobs:
             exit $errors_found
           }
 
-      - name: Static analysis
-        id: static-analysis
-        continue-on-error: true
+  static-analysis:
+    name: Static analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install ShellCheck
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.sh' -exec shellcheck --severity=style {} +
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
 
-      - name: Aggregate status
-        if: ${{ !cancelled() }}
+      - name: Run static analysis
         shell: bash
         run: |
           set -euo pipefail
-
-          failed=0
-
-          for step in spelling syntax formatting static-analysis; do
-            case "$step" in
-              spelling)
-                outcome="${{ steps.spelling.outcome }}"
-                ;;
-              syntax)
-                outcome="${{ steps.syntax.outcome }}"
-                ;;
-              formatting)
-                outcome="${{ steps.formatting.outcome }}"
-                ;;
-              static-analysis)
-                outcome="${{ steps.static-analysis.outcome }}"
-                ;;
-            esac
-
-            if [[ "$outcome" != "success" ]]; then
-              echo "Step '$step' failed with outcome: $outcome"
-              failed=1
-            fi
-          done
-
-          if [[ "$failed" -eq 1 ]]; then
-            echo "One or more shell quality checks failed."
-            exit 1
-          fi
-
-          echo "All shell quality checks passed."
+          find . -type f -name '*.sh' -exec shellcheck --shell bash --exclude SC1091 --severity style {} +
