@@ -71,7 +71,7 @@ jobs:
           errors_found=0
           find . -type f -name "*.sh" | {
             while read -r script; do
-              if ! shfmt --language bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
+              if ! shfmt --language-dialect bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
                 echo "❌ Formatting error found in: $script"
                 errors_found=1
               fi
