@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - main
-      - feature/apply-badges-anddeploy-pages-in-dedicated-workflows
 
 permissions:
   contents: read
