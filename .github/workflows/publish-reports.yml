@@ -66,7 +66,7 @@ jobs:
           coverage_percent=$(awk -v covered="$covered_lines" -v total="$total_lines" \
             'BEGIN { if (total == 0) print "0.0"; else printf "%.1f", covered * 100 / total }')
           coverage_color=$(awk -v coverage="$coverage_percent" \
-            'BEGIN { if (coverage < 90) print "red"; else if (coverage < 95) print "yellow"; else print "brightgreen" }')
+            'BEGIN { if (coverage < 80) print "red"; else if (coverage < 90) print "yellow"; else print "brightgreen" }')
           jq -n \
             --arg message "${coverage_percent}%" \
             --arg color "$coverage_color" \
