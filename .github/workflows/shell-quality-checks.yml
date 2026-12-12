@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   syntax:
-    name: syntax
+    name: Syntax
     runs-on: ubuntu-latest
 
     steps:
@@ -35,7 +35,7 @@ jobs:
           }
 
   spelling:
-    name: spelling
+    name: Spelling
     runs-on: ubuntu-latest
 
     steps:
@@ -50,7 +50,7 @@ jobs:
           skip: ./.git,*.json
 
   formatting:
-    name: formatting
+    name: Formatting
     runs-on: ubuntu-latest
 
     steps:
@@ -80,7 +80,7 @@ jobs:
           }
 
   static-analysis:
-    name: static-analysis
+    name: Static analysis
     runs-on: ubuntu-latest
 
     steps:
