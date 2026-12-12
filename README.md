@@ -1,8 +1,8 @@
 # FFmpeg Waveform Generator
 
-[![Static analysis](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=static-analysis&label=static%20analysis)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
-[![Formatting](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=formatting&label=formatting)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
-[![Spelling](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=spelling&label=spelling)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
+[![Static analysis](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Static%20analysis&label=static%20analysis)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
+[![Formatting](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Formatting&label=formatting)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
+[![Spelling](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Spelling&label=spelling)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
 [![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Ftests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/unit/report.html)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fcoverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/unit/html/index.html)
 
