@@ -42,6 +42,7 @@ jobs:
           set -euo pipefail
           mkdir -p pages/badges
 
+          # test badge
           junit_summary=$(grep -m1 '<testsuites ' reports/test/unit/report.xml)
           total_tests=$(sed -nE 's/.*tests="([0-9]+)".*/\1/p' <<< "$junit_summary")
           failed_tests=$(sed -nE 's/.*failures="([0-9]+)".*/\1/p' <<< "$junit_summary")
@@ -57,6 +58,7 @@ jobs:
             '{schemaVersion: 1, label: "unit tests", message: $message, color: $color}' \
             > pages/badges/tests.json
 
+          #coverage badge
           read -r covered_lines total_lines < <(
             awk -F: '$1 == "LH" { covered += $2 } $1 == "LF" { total += $2 } END { print covered + 0, total + 0 }' \
               reports/coverage/unit/lcov/report.info
@@ -64,7 +66,7 @@ jobs:
           coverage_percent=$(awk -v covered="$covered_lines" -v total="$total_lines" \
             'BEGIN { if (total == 0) print "0.0"; else printf "%.1f", covered * 100 / total }')
           coverage_color=$(awk -v coverage="$coverage_percent" \
-            'BEGIN { if (coverage < 60) print "red"; else if (coverage < 80) print "yellow"; else print "brightgreen" }')
+            'BEGIN { if (coverage < 90) print "red"; else if (coverage < 95) print "yellow"; else print "brightgreen" }')
           jq -n \
             --arg message "${coverage_percent}%" \
             --arg color "$coverage_color" \
