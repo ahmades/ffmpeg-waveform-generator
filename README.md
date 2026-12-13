@@ -207,3 +207,60 @@ The integration suite requires:
 - `abc2midi`, `fluidsynth`, and GNU `parallel` for synthesizing and generating the example outputs
 
 On Debian/Ubuntu, these may be provided by `ffmpeg`, `jq`, `gettext-base`, `file`, `mediainfo`, `abc2midi`, `fluidsynth`, `parallel`, and `fluid-soundfont-gm`. Package names vary by distribution.
+
+## Docker
+
+The command-line generator is available from GitHub Container Registry:
+
+```bash
+docker run --rm \
+  --volume "$PWD:/work" \
+  ghcr.io/ahmades/ffmpeg-waveform-generator:latest \
+  --config /work/config.json
+```
+
+Mount a host directory at `/work` to expose the configuration and media files inside the container. The container uses `/work` as its working directory, so JSON paths may be relative rather than containing `/work` explicitly.
+
+For example, if `config.json` and `input.mp3` are both in the mounted directory:
+
+```json
+{
+  "input": "./input.mp3",
+  "output": "./output.png"
+}
+```
+
+run:
+
+```bash
+docker run --rm \
+  --volume "$PWD:/work" \
+  ghcr.io/ahmades/ffmpeg-waveform-generator:latest \
+  --config /work/config.json
+```
+
+The paths in the JSON file are resolved inside the container. If files are organized in subdirectories, keep the same relative layout under the mount. For example, mount the repository at `/work` and use `./dev/input.mp3` with `--config /work/dev/config.json`.
+
+To ensure files written into the mounted directory are owned by the current host user, match the container's UID and GID:
+
+```bash
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  --volume "$PWD:/work" \
+  ghcr.io/ahmades/ffmpeg-waveform-generator:latest \
+  --config /work/config.json
+```
+
+This is particularly useful on Linux, where Docker otherwise may create generated files with root ownership. It is optional for read-only or container-managed workflows.
+
+The default `latest` tag tracks `main`. Release branches named `release/v1.2.3` publish the semver tags `1.2.3`, `1.2`, and `1`. Every image also receives an immutable `sha-<12-character-SHA>` tag.
+
+### Local image build
+
+Build the image from the repository root:
+
+```bash
+docker build --file docker/Dockerfile --tag ffmpeg-waveform-generator:local .
+```
+
+The image runs only the command-line generator. YAD and the example-workflow tools are not included.
