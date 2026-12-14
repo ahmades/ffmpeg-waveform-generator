@@ -114,4 +114,4 @@ jobs:
       - name: Smoke test image
         run: |
           set -euo pipefail
-          docker run --rm "ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.primary }}" --help | grep -F "--config PATH"
+          docker run --rm "ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.primary }}" --help | grep -F -- "--config PATH"
