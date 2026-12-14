@@ -63,16 +63,22 @@ jobs:
               echo "Unsupported push branch: $REF_NAME" >&2
               exit 1
             fi
-          elif [[ -n "$CUSTOM_TAG" ]]; then
-            if [[ ! "$CUSTOM_TAG" =~ ^[A-Za-z0-9_.-]+$ ]]; then
-              echo "Invalid Docker tag: $CUSTOM_TAG" >&2
-              exit 1
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -n "$CUSTOM_TAG" ]]; then
+              if [[ ! "$CUSTOM_TAG" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+                echo "Invalid Docker tag: $CUSTOM_TAG" >&2
+                exit 1
+              fi
+              primary_tag="$CUSTOM_TAG"
+              tags=$(raw_tags "$primary_tag" "$sha_tag")
+            else
+              primary_tag="$sha_tag"
+              tags=$(raw_tags "$sha_tag")
             fi
-            primary_tag="$CUSTOM_TAG"
-            tags=$(raw_tags "$primary_tag" "$sha_tag")
           else
-            primary_tag="$sha_tag"
-            tags=$(raw_tags "$sha_tag")
+            echo "Unsupported event: $EVENT_NAME." >&2
+            echo "This workflow runs only on push to main and release/v*, otherwise via workflow dispatch." >&2
+            exit 1
           fi
 
           {
