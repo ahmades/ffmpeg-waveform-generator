@@ -1,0 +1,123 @@
+name: Docker Image
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional custom Docker tag (defaults to sha-<short commit>)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  docker:
+    name: Build and push
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Determine image tag
+        id: tag
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          CUSTOM_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          sha_tag="sha-${SHA:0:12}"
+
+          raw_tags() {
+            local tag
+            for tag in "$@"; do
+              printf 'type=raw,value=%s\n' "$tag"
+            done
+          }
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$REF_NAME" == "main" ]]; then
+              primary_tag="latest"
+              tags=$(raw_tags latest "$sha_tag")
+            elif [[ "$REF_NAME" =~ ^release/v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              major="${BASH_REMATCH[1]}"
+              minor="${BASH_REMATCH[2]}"
+              patch="${BASH_REMATCH[3]}"
+              primary_tag="${major}.${minor}.${patch}"
+              tags=$(raw_tags \
+                "$primary_tag" \
+                "${major}.${minor}" \
+                "$major" \
+                "$sha_tag")
+            else
+              echo "Unsupported push branch: $REF_NAME" >&2
+              exit 1
+            fi
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -n "$CUSTOM_TAG" ]]; then
+              if [[ ! "$CUSTOM_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+                echo "Invalid Docker tag: $CUSTOM_TAG" >&2
+                exit 1
+              fi
+              primary_tag="$CUSTOM_TAG"
+              tags=$(raw_tags "$primary_tag" "$sha_tag")
+            else
+              primary_tag="$sha_tag"
+              tags=$(raw_tags "$sha_tag")
+            fi
+          else
+            echo "Unsupported event: $EVENT_NAME." >&2
+            echo "This workflow runs only on push to main and release/v*, otherwise via workflow dispatch." >&2
+            exit 1
+          fi
+
+          {
+            echo "primary=$primary_tag"
+            echo 'tags<<EOF'
+            echo "$tags"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: ${{ steps.tag.outputs.tags }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./docker/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test image
+        run: |
+          set -euo pipefail
+          docker run --rm "ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.primary }}" --help | grep -F -- "--config PATH"
