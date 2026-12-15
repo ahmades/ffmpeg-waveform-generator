@@ -8,9 +8,7 @@
 
 Generate a waveform image or a video containing the waveform, source audio, and a moving playhead. The waveform is rendered from the selected audio range.
 
-<div align="center">
-  <video src="https://raw.githubusercontent.com/ahmades/ffmpeg-waveform-generator/main/assets/waveform_from_flac.mp4" controls width="640"></video>
-</div>
+https://github.com/user-attachments/assets/2bea43cb-001d-4264-9a11-62028aaa187e
 
 ## Requirements
 
