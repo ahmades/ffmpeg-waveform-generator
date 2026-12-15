@@ -40,8 +40,8 @@ function test_generated_video_has_audio_and_expected_dimensions() {
   assert_exec "ffprobe -v error -show_entries stream=codec_type -of csv=p=0 \"$TEST_VIDEO_OUTPUT\"" --stdout-contains 'video'
 }
 
-function test_example_runner_generates_requested_formats() {
-  local work_dir="$TEST_TMP_DIR/example-work"
+function test_demo_runner_generates_requested_formats() {
+  local work_dir="$TEST_TMP_DIR/demo-work"
   local input_format output_format expected_format output_file
   local image_formats=(png jpeg)
   local image_media_formats=(PNG JPEG)
@@ -49,7 +49,7 @@ function test_example_runner_generates_requested_formats() {
   local video_media_formats=(AVI Matroska 'MPEG-4' 'MPEG-4')
 
   assert_command_available mediainfo
-  assert_exec "VIDEO_END_TIME=1 MAX_PARALLEL_JOBS=3 \"$REPO_ROOT/example/run_example.sh\" run --work-dir \"$work_dir\" -a wav,mp3,ogg,flac -i png,jpeg -v avi,mkv,mov,mp4"
+  assert_exec "SOUNDFONT=\"${SOUNDFONT:-/usr/share/soundfonts/FluidR3_GM.sf2}\" VIDEO_END_TIME=1 MAX_PARALLEL_JOBS=3 \"$REPO_ROOT/demo/advanced/run_example.sh\" run --work-dir \"$work_dir\" -a wav,mp3,ogg,flac -i png,jpeg -v avi,mkv,mov,mp4"
 
   for input_format in wav mp3 ogg flac; do
     for index in "${!image_formats[@]}"; do

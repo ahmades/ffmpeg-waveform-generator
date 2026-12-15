@@ -5,7 +5,7 @@ set -euo pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 # shellcheck disable=SC1091
-source "$SCRIPT_DIR/../src/check_dependencies.sh"
+source "$SCRIPT_DIR/../../src/check_dependencies.sh"
 
 ASSET_DIR="$SCRIPT_DIR/assets"
 ASSET_SAMPLE_DIR="$ASSET_DIR/sample"
@@ -71,7 +71,7 @@ function generate_waveforms() {
   parallel \
     --jobs "$MAX_PARALLEL_JOBS" \
     --group \
-    "$SCRIPT_DIR/../src/generate_waveform.sh" --config {} \
+    "$SCRIPT_DIR/../../src/generate_waveform.sh" --config {} \
     ::: "$WORK_CONFIG_DIR"/config_*_to_*.json
 }
 

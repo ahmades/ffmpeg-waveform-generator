@@ -1,0 +1,13 @@
+{
+  "input": "../input/sample.mp3",
+  "output": "/tmp/ffmpeg-wave-form-generator-demo-basic/output.png",
+  "width": 1600,
+  "height": 400,
+  "amplitude_scale": "cbrt",
+  "background_color": "rgba(0,0,0,0)",
+  "waveform_color": "cyan",
+  "start_time": 0,
+  "end_time": null,
+  "split_channel": true,
+  "quiet": false
+}

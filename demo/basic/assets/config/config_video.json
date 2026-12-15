@@ -1,0 +1,16 @@
+{
+  "input": "../input/sample.mp3",
+  "output": "/tmp/ffmpeg-wave-form-generator-demo-basic/output.mp4",
+  "width": 1600,
+  "height": 400,
+  "amplitude_scale": "cbrt",
+  "background_color": "rgb(0,0,0)",
+  "waveform_color": "rainbow",
+  "marker_color": "white",
+  "axis_color": "#FFFFFF",
+  "start_time": 0,
+  "end_time": null,
+  "show_time_axis": true,
+  "split_channel": true,
+  "quiet": false
+}
