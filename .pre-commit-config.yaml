@@ -1,33 +1,46 @@
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-json
+      - id: check-yaml
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+
   - repo: local
     hooks:
       - id: bash-syntax
         name: Bash syntax
-        entry: bash scripts/pre-commit-checks.sh syntax
+        entry: bash ci/quality_checks.sh syntax
         language: system
         pass_filenames: false
         always_run: true
+
       - id: spelling
         name: Spelling
-        entry: bash scripts/pre-commit-checks.sh spelling
+        entry: bash ci/quality_checks.sh spelling
         language: system
         pass_filenames: false
         always_run: true
+
       - id: shell-formatting
         name: Shell formatting
-        entry: bash scripts/pre-commit-checks.sh formatting
+        entry: bash ci/quality_checks.sh formatting
         language: system
         pass_filenames: false
         always_run: true
-      - id: shellcheck
-        name: ShellCheck
-        entry: bash scripts/pre-commit-checks.sh shellcheck
+
+      - id: static-analysis
+        name: Static analysis
+        entry: bash ci/quality_checks.sh static-analysis
         language: system
         pass_filenames: false
         always_run: true
+
       - id: unit-tests
         name: Unit tests and coverage
-        entry: bash scripts/pre-commit-checks.sh unit_test_and_coverage
+        entry: bash ci/test_and_coverage.sh unit
         language: system
         pass_filenames: false
         always_run: true

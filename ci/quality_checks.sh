@@ -23,20 +23,11 @@ case "${1:-}" in
   formatting)
     shfmt --diff "${shell_scripts[@]}"
     ;;
-  shellcheck)
+  static-analysis)
     shellcheck --severity style "${shell_scripts[@]}"
     ;;
-  unit_test_and_coverage)
-    BASHUNIT="$HOME/.local/bin/bashunit"
-    if [[ ! -x "$BASHUNIT" ]]; then
-      printf 'Error: Bashunit not found. Install it with:\n' >&2
-      printf '  curl -fsSL https://bashunit.com/install.sh | bash -s "%s/.local/bin"\n' "$HOME" >&2
-      exit 1
-    fi
-    "$BASHUNIT" --suite unit
-    ;;
   *)
-    printf 'Usage: %s {syntax|spelling|formatting|shellcheck|unit_test_and_coverage}\n' "${0##*/}" >&2
+    printf 'Usage: %s {syntax|spelling|formatting|static-analysis}\n' "${0##*/}" >&2
     exit 2
     ;;
 esac

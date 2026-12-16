@@ -40,7 +40,7 @@ jobs:
             parallel \
             mediainfo \
             fluid-soundfont-gm
-      
+
       - name: Unit tests and coverage
         id: unit_tests
         continue-on-error: true
@@ -48,7 +48,7 @@ jobs:
           mkdir -p ${{ github.workspace }}/reports/test/unit
           mkdir -p ${{ github.workspace }}/reports/coverage/unit
           bashunit --suite unit
-      
+
       - name: Integration tests
         id: integration_tests
         continue-on-error: true
@@ -57,7 +57,7 @@ jobs:
           mkdir -p ${{ github.workspace }}/reports/coverage/integration
           export SOUNDFONT=/usr/share/sounds/sf2/FluidR3_GM.sf2
           bashunit --suite integration
-      
+
       - name: Upload test and coverage reports
         uses: actions/upload-artifact@v7
         with:

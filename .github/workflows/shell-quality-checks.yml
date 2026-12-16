@@ -21,7 +21,7 @@ jobs:
 
       - name: Check Bash syntax
         shell: bash
-        run: bash scripts/pre-commit-checks.sh syntax
+        run: bash ci/quality_checks.sh syntax
 
   spelling:
     name: Spelling
@@ -52,7 +52,7 @@ jobs:
           sudo apt-get install -y shfmt
 
       - name: Check formatting
-        run: bash scripts/pre-commit-checks.sh formatting
+        run: bash ci/quality_checks.sh formatting
 
   static-analysis:
     name: Static analysis
@@ -70,4 +70,4 @@ jobs:
           sudo apt-get install -y shellcheck
 
       - name: Run static analysis
-        run: bash scripts/pre-commit-checks.sh shellcheck
+        run: bash ci/quality_checks.sh static-analysis
