@@ -1,0 +1,33 @@
+repos:
+  - repo: local
+    hooks:
+      - id: bash-syntax
+        name: Bash syntax
+        entry: bash scripts/pre-commit-checks.sh syntax
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: spelling
+        name: Spelling
+        entry: bash scripts/pre-commit-checks.sh spelling
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: shell-formatting
+        name: Shell formatting
+        entry: bash scripts/pre-commit-checks.sh formatting
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: shellcheck
+        name: ShellCheck
+        entry: bash scripts/pre-commit-checks.sh shellcheck
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: unit-tests
+        name: Unit tests and coverage
+        entry: bash scripts/pre-commit-checks.sh unit
+        language: system
+        pass_filenames: false
+        always_run: true
