@@ -27,7 +27,7 @@ repos:
         always_run: true
       - id: unit-tests
         name: Unit tests and coverage
-        entry: bash scripts/pre-commit-checks.sh unit
+        entry: bash scripts/pre-commit-checks.sh unit_test_and_coverage
         language: system
         pass_filenames: false
         always_run: true

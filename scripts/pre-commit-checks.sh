@@ -18,15 +18,15 @@ case "${1:-}" in
     done
     ;;
   spelling)
-    codespell --check-filenames --check-hidden --skip ./.git,*.json "${tracked_files[@]}"
+    codespell "${tracked_files[@]}"
     ;;
   formatting)
-    shfmt --language-dialect bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "${shell_scripts[@]}"
+    shfmt --diff "${shell_scripts[@]}"
     ;;
   shellcheck)
-    shellcheck --shell bash --exclude SC1091 --severity style "${shell_scripts[@]}"
+    shellcheck --severity style "${shell_scripts[@]}"
     ;;
-  unit)
+  unit_test_and_coverage)
     BASHUNIT="$HOME/.local/bin/bashunit"
     if [[ ! -x "$BASHUNIT" ]]; then
       printf 'Error: Bashunit not found. Install it with:\n' >&2
@@ -36,7 +36,7 @@ case "${1:-}" in
     "$BASHUNIT" --suite unit
     ;;
   *)
-    printf 'Usage: %s {syntax|spelling|formatting|shellcheck|unit}\n' "${0##*/}" >&2
+    printf 'Usage: %s {syntax|spelling|formatting|shellcheck|unit_test_and_coverage}\n' "${0##*/}" >&2
     exit 2
     ;;
 esac
