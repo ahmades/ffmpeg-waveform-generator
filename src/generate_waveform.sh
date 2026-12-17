@@ -4,7 +4,6 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$SCRIPT_DIR/logging.sh"
-# shellcheck disable=SC1091
 source "$SCRIPT_DIR/check_dependencies.sh"
 
 DEPENDENCIES=(getopt ffmpeg ffprobe jq mimetype)

@@ -4,7 +4,6 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
-# shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../src/check_dependencies.sh"
 
 ASSET_DIR="$SCRIPT_DIR/assets"

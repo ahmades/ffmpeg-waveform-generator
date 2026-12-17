@@ -21,7 +21,18 @@ jobs:
 
       - name: Check Bash syntax
         shell: bash
-        run: bash ci/quality_checks.sh syntax
+        run: |
+          set -euo pipefail
+          errors_found=0
+          find . -type f -name "*.sh" | {
+            while read -r script; do
+              if ! bash -n "$script" 2>&1; then
+                echo "❌ Syntax error found in: $script"
+                errors_found=1
+              fi
+            done
+            exit $errors_found
+          }
 
   spelling:
     name: Spelling
@@ -52,7 +63,10 @@ jobs:
           sudo apt-get install -y shfmt
 
       - name: Check formatting
-        run: bash ci/quality_checks.sh formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+          shfmt --diff .
 
   static-analysis:
     name: Static analysis
@@ -70,4 +84,7 @@ jobs:
           sudo apt-get install -y shellcheck
 
       - name: Run static analysis
-        run: bash ci/quality_checks.sh static-analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          find . -type f -name '*.sh' -exec shellcheck {} +
