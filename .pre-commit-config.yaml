@@ -4,24 +4,35 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-merge-conflict
+        name: Check merge conflicts
+
       - id: mixed-line-ending
+        name: Check mixed line endings
+
       - id: trailing-whitespace
+        name : Check trailing whitespace
         args: [--markdown-linebreak-ext=md]
+
       - id: end-of-file-fixer
+        name: Fix end of files
+
       - id: check-json
+        name: Check JSON files
+
       - id: check-yaml
+        name: Check YAML files
 
   - repo: https://github.com/rbubley/mirrors-prettier
     rev: v3.6.2
     hooks:
       - id: prettier
-        name: check html and css
+        name: Check html and css
         types_or: [html, css]
 
   - repo: local
     hooks:
       - id: bash-syntax
-        name: Bash syntax
+        name: Check bash syntax
         entry: find . -type f -name '*.sh' -exec bash -n {} +
         pass_filenames: false
         language: system
@@ -31,7 +42,7 @@ repos:
     rev: v3.15.0-1
     hooks:
       - id: shfmt
-        name: Check shell formatting
+        name: Check bash formatting
         entry: shfmt
         pass_filenames: false
         args: [--diff, .]
@@ -41,7 +52,7 @@ repos:
     rev: v0.12.0.1
     hooks:
       - id: shellcheck
-        name: ShellCheck
+        name: Bash static analysis
         entry: find . -type f -name '*.sh' -exec shellcheck {} +
         pass_filenames: false
         always_run: true
