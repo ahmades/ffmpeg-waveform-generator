@@ -1,0 +1,100 @@
+default_stages: [pre-commit, pre-push]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-json
+      - id: check-yaml
+
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.6.2
+    hooks:
+      - id: prettier
+        name: check html and css
+        types_or: [html, css]
+
+  - repo: local
+    hooks:
+      - id: bash-syntax
+        name: Bash syntax
+        entry: find . -type f -name '*.sh' -exec bash -n {} +
+        pass_filenames: false
+        language: system
+        types: [shell]
+
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.15.0-1
+    hooks:
+      - id: shfmt
+        name: Check shell formatting
+        entry: shfmt
+        pass_filenames: false
+        args: [--diff, .]
+        types: [shell]
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        name: ShellCheck
+        entry: find . -type f -name '*.sh' -exec shellcheck {} +
+        pass_filenames: false
+        always_run: true
+
+  - repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+      - id: codespell
+        name: Spelling
+        entry: codespell
+        args: [.]
+        pass_filenames: false
+
+  - repo: https://github.com/TypedDevs/bashunit
+    # At the time of writing, the pre-commit hook was not yet released.
+    # Theerefore the commit hash from main is pinned. Replace it with a stable
+    # tag once bashunit publishes a release containing the pre-commit manifest.
+    rev: d28443e7bf864f4baebc777e21eec9feb34ce636
+    hooks:
+      - id: bashunit
+        name: Unit tests and coverage
+        entry: bashunit
+        args: [--suite, unit]
+        language: script
+        types: [shell]
+        pass_filenames: false
+        require_serial: true
+
+  - repo: local
+    hooks:
+      # run using: pre-commit run docker-image --hook-stage manual
+      - id: docker-build
+        name: Build Docker image
+        entry: >
+          docker buildx build
+            --load
+            --file docker/Dockerfile
+            --tag ffmpeg-waveform-generator:pre-commit
+            .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
+
+      - id: docker-smoke-test
+        name: Smoke test Docker image
+        entry: >
+          bash -c '
+            docker run \
+              --rm ffmpeg-waveform-generator:pre-commit \
+              --help | grep -F -- "-c, --config PATH"
+          '
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [manual]

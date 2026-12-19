@@ -45,9 +45,7 @@ jobs:
       - name: Spell check
         uses: codespell-project/actions-codespell@v2
         with:
-          check_filenames: true
-          check_hidden: true
-          skip: ./.git,*.json
+          config: .codespellrc
 
   formatting:
     name: Formatting
@@ -68,16 +66,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          errors_found=0
-          find . -type f -name "*.sh" | {
-            while read -r script; do
-              if ! shfmt --language-dialect bash --indent 2 --binary-next-line --case-indent --space-redirects --diff "$script" 2>&1; then
-                echo "❌ Formatting error found in: $script"
-                errors_found=1
-              fi
-            done
-            exit $errors_found
-          }
+          shfmt --diff .
 
   static-analysis:
     name: Static analysis
@@ -98,4 +87,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find . -type f -name '*.sh' -exec shellcheck --shell bash --exclude SC1091 --severity style {} +
+          find . -type f -name '*.sh' -exec shellcheck {} +

@@ -1,0 +1,4 @@
+[codespell]
+#check-filenames = true # this does not seem to work despite being valid according to the doc
+check-hidden = true
+skip = ./.git

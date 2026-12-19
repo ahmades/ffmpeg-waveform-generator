@@ -4,7 +4,6 @@ set -euo pipefail
 
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
-# shellcheck disable=SC1091
 source "$SCRIPT_DIR/../../src/check_dependencies.sh"
 
 ASSET_DIR="$SCRIPT_DIR/assets"
@@ -59,9 +58,10 @@ function generate_configs() {
     for output_video_format in "${OUTPUT_VIDEO_FORMATS[@]}"; do
       export OUTPUT_VIDEO_FORMAT="$output_video_format"
       # shellcheck disable=SC2016
-      envsubst '$WORK_DIR_JSON $INPUT_AUDIO_FORMAT $OUTPUT_VIDEO_FORMAT $VIDEO_END_TIME' \
+      envsubst '$WORK_DIR_JSON $INPUT_AUDIO_FORMAT $OUTPUT_VIDEO_FORMAT' \
         < "$ASSET_CONFIG_DIR/config_video_template.json" \
-        > "$WORK_CONFIG_DIR/config_${input_audio_format}_to_${output_video_format}.json"
+        | jq --argjson end_time "$VIDEO_END_TIME" '.end_time = $end_time' \
+          > "$WORK_CONFIG_DIR/config_${input_audio_format}_to_${output_video_format}.json"
       unset OUTPUT_VIDEO_FORMAT
     done
   done
