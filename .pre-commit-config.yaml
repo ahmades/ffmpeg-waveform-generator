@@ -73,7 +73,7 @@ repos:
     rev: d28443e7bf864f4baebc777e21eec9feb34ce636
     hooks:
       - id: bashunit
-        name: Unit tests and coverage
+        name: Bash unit tests and coverage
         entry: bashunit
         args: [--suite, unit]
         language: script
