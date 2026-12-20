@@ -44,8 +44,8 @@ function test_load_config_loads_complete_config() {
   CONFIG_FILE="$TEST_ROOT/fixtures/video.json"
   load_config
 
-  assert_same 'test/fixtures/sample.wav' "$INPUT"
-  assert_same 'test/fixtures/output.mp4' "$OUTPUT"
+  assert_same 'test/ffmpeg-waveform-generator/fixtures/sample.wav' "$INPUT"
+  assert_same 'test/ffmpeg-waveform-generator/fixtures/output.mp4' "$OUTPUT"
   assert_same '64' "$WIDTH"
   assert_same '64' "$HEIGHT"
   assert_same 'sqrt' "$AMPLITUDE_SCALE"

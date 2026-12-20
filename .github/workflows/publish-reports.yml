@@ -44,7 +44,7 @@ jobs:
           mkdir -p pages/badges
 
           # test badge
-          junit_summary=$(grep -m1 '<testsuites ' reports/test/unit/report.xml)
+          junit_summary=$(grep -m1 '<testsuites ' reports/ffmpeg-waveform-generator/unit/report.xml)
           total_tests=$(sed -nE 's/.*tests="([0-9]+)".*/\1/p' <<< "$junit_summary")
           failed_tests=$(sed -nE 's/.*failures="([0-9]+)".*/\1/p' <<< "$junit_summary")
           skipped_tests=$(sed -nE 's/.*skipped="([0-9]+)".*/\1/p' <<< "$junit_summary")
@@ -62,7 +62,7 @@ jobs:
           #coverage badge
           read -r covered_lines total_lines < <(
             awk -F: '$1 == "LH" { covered += $2 } $1 == "LF" { total += $2 } END { print covered + 0, total + 0 }' \
-              reports/coverage/unit/lcov/report.info
+              reports/ffmpeg-waveform-generator/coverage/unit/lcov/report.info
           )
           coverage_percent=$(awk -v covered="$covered_lines" -v total="$total_lines" \
             'BEGIN { if (total == 0) print "0.0"; else printf "%.1f", covered * 100 / total }')
@@ -80,14 +80,24 @@ jobs:
           REPORT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          mkdir -p pages/test/unit pages/test/integration pages/coverage/unit/html
-          cp reports/test/unit/report.html pages/test/unit/
-          cp reports/test/integration/report.html pages/test/integration/
-          cp -R reports/coverage/unit/html/. pages/coverage/unit/html/
+          mkdir -p \
+            pages/test/ffmpeg-waveform-generator/unit \
+            pages/test/ffmpeg-waveform-generator/integration \
+            pages/test/ci_scripts/unit \
+            pages/coverage/ffmpeg-waveform-generator/unit/html \
+            pages/coverage/ci_scripts/unit/html
+          cp reports/ffmpeg-waveform-generator/unit/report.html pages/test/ffmpeg-waveform-generator/unit/
+          cp reports/ffmpeg-waveform-generator/integration/report.html pages/test/ffmpeg-waveform-generator/integration/
+          cp reports/ci_scripts/unit/report.html pages/test/ci_scripts/unit/
+          cp -R reports/ffmpeg-waveform-generator/coverage/unit/html/. pages/coverage/ffmpeg-waveform-generator/unit/html/
+          cp -R reports/ci_scripts/coverage/unit/html/. pages/coverage/ci_scripts/unit/html/
           cp .github/pages/test-report.css pages/test/report-theme.css
-          for report in pages/test/unit/report.html pages/test/integration/report.html; do
-            sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../report-theme.css?v=${REPORT_SHA}\">\\n</head>|" "$report"
+          for report in \
+            pages/test/ffmpeg-waveform-generator/unit/report.html \
+            pages/test/ffmpeg-waveform-generator/integration/report.html; do
+            sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../../report-theme.css?v=${REPORT_SHA}\">\\n</head>|" "$report"
           done
+          sed -i "s|</head>|  <link rel=\"stylesheet\" href=\"../../report-theme.css?v=${REPORT_SHA}\">\\n</head>|" pages/test/ci_scripts/unit/report.html
           cp .github/pages/report-index.html pages/index.html
 
       - name: Upload GitHub Pages artifact

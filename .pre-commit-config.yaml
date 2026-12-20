@@ -75,7 +75,7 @@ repos:
       - id: bashunit
         name: Bash unit tests and coverage
         entry: bashunit
-        args: [--suite, unit]
+        args: [--suite, ffmpeg-waveform-generator-unit-test, --suite, ci-scripts]
         language: script
         types: [shell]
         pass_filenames: false

@@ -1,0 +1,8 @@
+{
+  "input": "test/ffmpeg-waveform-generator/fixtures/sample.wav",
+  "output": "test/ffmpeg-waveform-generator/fixtures/output.png",
+  "width": 64,
+  "height": 32,
+  "show_time_axis": true,
+  "quiet": true
+}

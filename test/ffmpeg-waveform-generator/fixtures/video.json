@@ -1,6 +1,6 @@
 {
-  "input": "test/fixtures/sample.wav",
-  "output": "test/fixtures/output.mp4",
+  "input": "test/ffmpeg-waveform-generator/fixtures/sample.wav",
+  "output": "test/ffmpeg-waveform-generator/fixtures/output.mp4",
   "width": 64,
   "height": 64,
   "amplitude_scale": "sqrt",

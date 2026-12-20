@@ -3,8 +3,8 @@
 [![Static analysis](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Static%20analysis&label=static%20analysis)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
 [![Formatting](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Formatting&label=formatting)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
 [![Spelling](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Spelling&label=spelling)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
-[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Ftests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/unit/report.html)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fcoverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/unit/html/index.html)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Ftests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/ffmpeg-waveform-generator/unit/report.html)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fcoverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/ffmpeg-waveform-generator/unit/html/index.html)
 
 Generate a waveform image or a video containing the waveform, source audio, and a moving playhead. The waveform is rendered from the selected audio range.
 
@@ -129,13 +129,18 @@ Ro run all the tests, use
 ```
 To run the unit tests only, use
 ```bash
-"$HOME/.local/bin/bashunit" --suite unit
+"$HOME/.local/bin/bashunit" --suite ffmpeg-waveform-generator-unit-test
 ```
 This will also estimate the coverage.
 
 To run the integration tests only, use
 ```bash
-"$HOME/.local/bin/bashunit" --suite integration
+"$HOME/.local/bin/bashunit" --suite ffmpeg-waveform-generator-integration-test
+```
+
+To run tests for repository CI scripts, use
+```bash
+"$HOME/.local/bin/bashunit" --suite ci-scripts
 ```
 
 ### Integration-test prerequisites
