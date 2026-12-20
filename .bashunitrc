@@ -1,4 +1,4 @@
-BASHUNIT_BOOTSTRAP="test/bootstrap.sh"
+BASHUNIT_BOOTSTRAP="test/ffmpeg-waveform-generator/bootstrap.sh"
 BASHUNIT_STOP_ON_FAILURE=false
 BASHUNIT_TEST_TIMEOUT=0
 BASHUNIT_STOP_ON_ASSERTION_FAILURE=true
@@ -19,21 +19,30 @@ BASHUNIT_OUTPUT_FORMAT=text
 
 BASHUNIT_COVERAGE_ENGINE=auto
 BASHUNIT_COVERAGE_MIN=80
-BASHUNIT_COVERAGE_PATHS=src
 BASHUNIT_COVERAGE_SHOW_FUNCTIONS=true
 BASHUNIT_COVERAGE_SHOW_UNCOVERED=true
 BASHUNIT_COVERAGE_SHOW_LINE_HITS=false
 
-[suite:unit]
-paths = test/unit
-log-junit=reports/test/unit/report.xml
-report-html=reports/test/unit/report.html
+[suite:ffmpeg-waveform-generator-unit-test]
+paths = test/ffmpeg-waveform-generator/unit
+log-junit=reports/ffmpeg-waveform-generator/unit/report.xml
+report-html=reports/ffmpeg-waveform-generator/unit/report.html
 coverage = true
-coverage-report=reports/coverage/unit/lcov/report.info
-coverage-report-html=reports/coverage/unit/html
+coverage_paths=src
+coverage-report=reports/ffmpeg-waveform-generator/coverage/unit/lcov/report.info
+coverage-report-html=reports/ffmpeg-waveform-generator/coverage/unit/html
 
-[suite:integration]
-paths = test/integration
-log-junit=reports/test/integration/report.xml
-report-html=reports/test/integration/report.html
+[suite:ffmpeg-waveform-generator-integration-test]
+paths = test/ffmpeg-waveform-generator/integration
+log-junit=reports/ffmpeg-waveform-generator/integration/report.xml
+report-html=reports/ffmpeg-waveform-generator/integration/report.html
 coverage = false
+
+[suite:ci-scripts]
+paths = test/ci_scripts/unit
+log-junit=reports/ci_scripts/unit/report.xml
+report-html=reports/ci_scripts/unit/report.html
+coverage = true
+coverage_paths=scripts/cleanup_ghcr.sh
+coverage-report=reports/ci_scripts/coverage/unit/lcov/report.info
+coverage-report-html=reports/ci_scripts/coverage/unit/html

@@ -3,9 +3,14 @@ set -euo pipefail
 
 TEST_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 export TEST_ROOT
-REPO_ROOT=$(cd -- "$TEST_ROOT/.." && pwd)
+REPO_ROOT=$(cd -- "$TEST_ROOT/../.." && pwd)
 export REPO_ROOT
-mkdir -p "$REPO_ROOT/reports/test"
+mkdir -p \
+  "$REPO_ROOT/reports/ffmpeg-waveform-generator/unit" \
+  "$REPO_ROOT/reports/ffmpeg-waveform-generator/integration" \
+  "$REPO_ROOT/reports/ffmpeg-waveform-generator/coverage/unit" \
+  "$REPO_ROOT/reports/ci_scripts/unit" \
+  "$REPO_ROOT/reports/ci_scripts/coverage/unit"
 
 function source_generator() {
   source "$REPO_ROOT/src/generate_waveform.sh"
