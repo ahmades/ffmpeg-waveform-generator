@@ -14,7 +14,7 @@ repos:
         args: [--markdown-linebreak-ext=md]
 
       - id: end-of-file-fixer
-        name: Fix end of files
+        name: Check end of files
 
       - id: check-json
         name: Check JSON files
@@ -43,16 +43,14 @@ repos:
     hooks:
       - id: shfmt
         name: Check bash formatting
-        entry: shfmt
         pass_filenames: false
         args: [--diff, .]
-        types: [shell]
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.12.0.1
     hooks:
       - id: shellcheck
-        name: Bash static analysis
+        name: Perform bash static analysis
         entry: find . -type f -name '*.sh' -exec shellcheck {} +
         pass_filenames: false
         always_run: true
@@ -61,8 +59,7 @@ repos:
     rev: v2.4.3
     hooks:
       - id: codespell
-        name: Spelling
-        entry: codespell
+        name: Check spelling
         args: [.]
         pass_filenames: false
 
@@ -73,10 +70,8 @@ repos:
     rev: d28443e7bf864f4baebc777e21eec9feb34ce636
     hooks:
       - id: bashunit
-        name: Bash unit tests and coverage
-        entry: bashunit
-        args: [--suite, ffmpeg-waveform-generator-unit-test, --suite, ci-scripts]
-        language: script
-        types: [shell]
-        pass_filenames: false
-        require_serial: true
+        name: Run bash unit tests and coverage [ffmpeg-waveform-generator]
+        args: [--suite, ffmpeg-waveform-generator-unit-test]
+      - id: bashunit
+        name: Run bash unit tests and coverage [ci-scripts]
+        args: [--suite, ci-scripts]
