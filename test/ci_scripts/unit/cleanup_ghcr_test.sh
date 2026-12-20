@@ -21,13 +21,15 @@ function set_up() {
   CANDIDATES=
   ATTESTATION_CANDIDATES=
   PROTECTED_ATTESTATIONS=
+  export GH_CALL_LOG GH_OWNER_TYPE GH_LOGIN GH_FAIL_VERSIONS GH_VERSIONS_JSON
+  export DOCKER_FAIL
 }
 
 function tear_down() {
   remove_test_tmp_dir
 }
 
-function gh() {
+function mock_gh() {
   printf '%s\n' "$*" >> "$GH_CALL_LOG"
 
   if [[ "$1" == api && "$2" == users/* ]]; then
@@ -44,10 +46,16 @@ function gh() {
   fi
 }
 
-function docker() {
+function mock_docker() {
   printf 'docker %s\n' "$*" >> "$GH_CALL_LOG"
   [[ "$DOCKER_FAIL" == false ]] || return 1
   printf '%s\n' "$DOCKER_MANIFEST"
+}
+
+function set_up_before_script() {
+  export -f mock_gh mock_docker
+  bashunit::mock gh mock_gh
+  bashunit::mock docker mock_docker
 }
 
 function test_parse_arguments_sets_all_options() {
