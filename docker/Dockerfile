@@ -1,7 +1,8 @@
 FROM debian:13-slim
 
 LABEL org.opencontainers.image.title="FFmpeg Waveform Generator"
-LABEL org.opencontainers.image.description="Generate waveform images or videos from audio files"
+LABEL org.opencontainers.image.description="Generate waveform images and videos from audio files with FFmpeg"
+LABEL org.opencontainers.image.licenses="MIT"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \

@@ -101,9 +101,21 @@ jobs:
       - name: Extract image metadata
         id: meta
         uses: docker/metadata-action@v6
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
         with:
           images: ghcr.io/${{ github.repository }}
           tags: ${{ steps.tag.outputs.tags }}
+          labels: &oci_metadata |
+            org.opencontainers.image.title=FFmpeg Waveform Generator
+            org.opencontainers.image.description=Generate waveform images and videos from audio files with FFmpeg
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}/blob/main/README.md
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.tag.outputs.primary }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created={{date 'YYYY-MM-DDTHH:mm:ss.SSS[Z]'}}
+            org.opencontainers.image.licenses=MIT
+          annotations: *oci_metadata
 
       - name: Build and push image
         uses: docker/build-push-action@v7
@@ -115,6 +127,7 @@ jobs:
           platforms: linux/amd64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
