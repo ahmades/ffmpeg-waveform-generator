@@ -12,54 +12,53 @@ CANDIDATES=
 ATTESTATION_CANDIDATES=
 PROTECTED_ATTESTATIONS=
 
-usage() {
-  cat << 'EOF'
-Usage: cleanup_ghcr.sh --repository OWNER/REPOSITORY [options]
-
-Options:
-  --repository OWNER/REPOSITORY  GHCR package owner and repository
-  --keep-count NUMBER            Maximum number of recent SHA-only versions to keep (default: 5)
-  --max-age-days NUMBER          Maximum age for SHA-only versions (default: 7)
-  --mode MODE                    Set mode to dry-run (default) or delete
-  -h, --help                     Show this help
-
-GH_TOKEN must be available to the gh CLI for package API access. Docker Buildx
-must be authenticated to ghcr.io so the script can inspect image manifests.
-EOF
+function usage() {
+  printf '%s\n' \
+    'Usage: cleanup_ghcr.sh --repository OWNER/REPOSITORY [options]' \
+    '' \
+    'Options:' \
+    '  -r, --repository OWNER/REPOSITORY  GHCR package owner and repository' \
+    '  -c, --keep-count NUMBER            Maximum number of recent SHA-only versions to keep (default: 5)' \
+    '  -a, --max-age-days NUMBER          Maximum age for SHA-only versions (default: 7)' \
+    '  -m, --mode MODE                    Set mode to dry-run (default) or delete' \
+    '  -h, --help                     Show this help' \
+    '' \
+    'GH_TOKEN must be available to the gh CLI for package API access. Docker Buildx' \
+    'must be authenticated to ghcr.io so the script can inspect image manifests.'
 }
 
-parse_arguments() {
+function parse_arguments() {
   local parsed_arguments
   local mode_provided=false
 
   if ! parsed_arguments=$(getopt \
-    --options h \
+    --options hr:c:a:m: \
     --longoptions help,repository:,keep-count:,max-age-days:,mode: \
     --name "${0##*/}" \
     -- "$@"); then
     usage >&2
-    return 2
+    return 1
   fi
 
   eval set -- "$parsed_arguments"
   while true; do
     case "$1" in
-      --repository)
+      -r | --repository)
         REPOSITORY="$2"
         shift 2
         ;;
-      --keep-count)
+      -c | --keep-count)
         KEEP_COUNT="$2"
         shift 2
         ;;
-      --max-age-days)
+      -a | --max-age-days)
         MAX_AGE_DAYS="$2"
         shift 2
         ;;
-      --mode)
+      -m | --mode)
         if [[ "$mode_provided" == "true" ]]; then
-          echo "--mode may only be specified once." >&2
-          return 2
+          printf '%s\n' '--mode may only be specified once.' >&2
+          return 1
         fi
         MODE="$2"
         mode_provided=true
@@ -77,34 +76,34 @@ parse_arguments() {
   done
 
   if (($# > 0)); then
-    echo "Unexpected positional arguments: $*" >&2
-    return 2
+    printf 'Unexpected positional arguments: %s\n' "$*" >&2
+    return 1
   fi
 }
 
-validate_arguments() {
+function validate_arguments() {
   if [[ ! "$REPOSITORY" =~ ^[^/]+/[^/]+$ ]]; then
-    echo "--repository must use OWNER/REPOSITORY format." >&2
-    return 2
+    printf '%s\n' '--repository must use OWNER/REPOSITORY format.' >&2
+    return 1
   fi
 
   if [[ ! "$KEEP_COUNT" =~ ^[1-9][0-9]*$ ]]; then
-    echo "--keep-count must be a positive integer." >&2
-    return 2
+    printf '%s\n' '--keep-count must be a positive integer.' >&2
+    return 1
   fi
 
   if [[ ! "$MAX_AGE_DAYS" =~ ^[1-9][0-9]*$ ]]; then
-    echo "--max-age-days must be a positive integer." >&2
-    return 2
+    printf '%s\n' '--max-age-days must be a positive integer.' >&2
+    return 1
   fi
 
   if [[ "$MODE" != "dry-run" && "$MODE" != "delete" ]]; then
-    echo "--mode must be either dry-run or delete." >&2
-    return 2
+    printf '%s\n' '--mode must be either dry-run or delete.' >&2
+    return 1
   fi
 }
 
-fetch_versions() {
+function fetch_versions() {
   local repository owner package owner_type authenticated_login
 
   repository="${REPOSITORY,,}"
@@ -119,13 +118,13 @@ fetch_versions() {
     User)
       authenticated_login=$(gh api user --jq .login)
       if [[ "${owner,,}" != "${authenticated_login,,}" ]]; then
-        echo "Cannot access a user package owned by ${owner} with the authenticated account ${authenticated_login}." >&2
+        printf 'Cannot access a user package owned by %s with the authenticated account %s.\n' "$owner" "$authenticated_login" >&2
         return 1
       fi
       VERSIONS_ENDPOINT="user/packages/container/${package}/versions"
       ;;
     *)
-      echo "Cannot determine whether ${owner} is a GitHub user or organization." >&2
+      printf 'Cannot determine whether %s is a GitHub user or organization.\n' "$owner" >&2
       return 1
       ;;
   esac
@@ -133,7 +132,7 @@ fetch_versions() {
   VERSIONS_JSON=$(gh api --paginate --slurp "$VERSIONS_ENDPOINT")
 }
 
-select_candidates() {
+function select_candidates() {
   local now_epoch cutoff_epoch
 
   now_epoch=$(date -u +%s)
@@ -155,7 +154,7 @@ select_candidates() {
     ' <<< "$VERSIONS_JSON")
 }
 
-get_attestation_digests() {
+function get_attestation_digests() {
   local tag="$1"
   local manifest
 
@@ -167,7 +166,7 @@ get_attestation_digests() {
   ' <<< "$manifest"
 }
 
-collect_attestation_candidates() {
+function collect_attestation_candidates() {
   local candidate_ids retained_tags tag digests digest version_id
   local -A scheduled_attestation_ids=()
 
@@ -203,7 +202,7 @@ collect_attestation_candidates() {
     while IFS= read -r digest; do
       [[ -n "$digest" ]] || continue
       if grep -Fqx "$digest" <<< "$PROTECTED_ATTESTATIONS"; then
-        echo "Keeping shared attestation ${digest}; a retained image references it."
+        printf 'Keeping shared attestation %s; a retained image references it.\n' "$digest"
         continue
       fi
 
@@ -211,7 +210,7 @@ collect_attestation_candidates() {
         [ .[][] | select(.name == $digest) | .id ] | first // empty
       ' <<< "$VERSIONS_JSON")
       if [[ -z "$version_id" ]]; then
-        echo "Cannot map attestation ${digest} to a GHCR package version; refusing cleanup." >&2
+        printf 'Cannot map attestation %s to a GHCR package version; refusing cleanup.\n' "$digest" >&2
         return 1
       fi
 
@@ -226,37 +225,37 @@ collect_attestation_candidates() {
   done <<< "$CANDIDATES"
 }
 
-process_candidates() {
+function process_candidates() {
   if [[ -z "$CANDIDATES" ]]; then
-    echo "No GHCR versions match the cleanup policy."
+    printf '%s\n' 'No GHCR versions match the cleanup policy.'
     return
   fi
 
   while IFS=$'\t' read -r version_id tags created_at; do
     if [[ "$MODE" == "dry-run" ]]; then
-      echo "[DRY-RUN] would delete version ${version_id} (tags: ${tags}, created: ${created_at})"
+      printf '[DRY-RUN] Would delete version %s (tags: %s, created: %s)\n' "$version_id" "$tags" "$created_at"
     else
       gh api --method DELETE "${VERSIONS_ENDPOINT}/${version_id}"
-      echo "Deleted version ${version_id} (tags: ${tags}, created: ${created_at})"
+      printf 'Deleted version %s (tags: %s, created: %s)\n' "$version_id" "$tags" "$created_at"
     fi
   done <<< "$CANDIDATES"
 
   if [[ -z "$ATTESTATION_CANDIDATES" ]]; then
-    echo "No unreferenced BuildKit provenance versions match the deleted images."
+    printf '%s\n' 'No unreferenced BuildKit provenance versions match the deleted images.'
     return
   fi
 
   while IFS=$'\t' read -r version_id digest; do
     if [[ "$MODE" == "dry-run" ]]; then
-      echo "[DRY RUN] would delete provenance attestation ${digest} (version: ${version_id})"
+      printf '[DRY RUN] Would delete provenance attestation %s (version: %s)\n' "$digest" "$version_id"
     else
       gh api --method DELETE "${VERSIONS_ENDPOINT}/${version_id}"
-      echo "Deleted provenance attestation ${digest} (version: ${version_id})"
+      printf 'Deleted provenance attestation %s (version: %s)\n' "$digest" "$version_id"
     fi
   done <<< "$ATTESTATION_CANDIDATES"
 }
 
-main() {
+function main() {
   parse_arguments "$@" || return
   validate_arguments || return
   fetch_versions

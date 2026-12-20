@@ -5,6 +5,7 @@ source "$REPO_ROOT/scripts/cleanup_ghcr.sh"
 function set_up() {
   create_test_tmp_dir
   GH_CALL_LOG="$TEST_TMP_DIR/gh-calls.log"
+  : > "$GH_CALL_LOG"
   GH_OWNER_TYPE=Organization
   GH_LOGIN=org-owner
   GH_FAIL_VERSIONS=false
@@ -58,25 +59,34 @@ function test_parse_arguments_sets_all_options() {
   assert_same 'delete' "$MODE"
 }
 
+function test_parse_arguments_accepts_short_options() {
+  parse_arguments -r owner/repo -c 3 -a 14 -m delete
+
+  assert_same 'owner/repo' "$REPOSITORY"
+  assert_same '3' "$KEEP_COUNT"
+  assert_same '14' "$MAX_AGE_DAYS"
+  assert_same 'delete' "$MODE"
+}
+
 function test_parse_arguments_rejects_duplicate_mode() {
   local result=0
   parse_arguments --mode delete --mode dry-run || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_parse_arguments_rejects_positional_arguments() {
   local result=0
   parse_arguments --repository owner/repo extra || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_parse_arguments_rejects_unknown_option() {
   local result=0
   parse_arguments --unknown || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_validate_arguments_accepts_valid_options() {
@@ -91,7 +101,7 @@ function test_validate_arguments_rejects_invalid_repository() {
   local result=0
   validate_arguments || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_validate_arguments_rejects_invalid_keep_count() {
@@ -100,7 +110,7 @@ function test_validate_arguments_rejects_invalid_keep_count() {
   local result=0
   validate_arguments || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_validate_arguments_rejects_invalid_max_age() {
@@ -109,7 +119,7 @@ function test_validate_arguments_rejects_invalid_max_age() {
   local result=0
   validate_arguments || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_validate_arguments_rejects_invalid_mode() {
@@ -118,7 +128,7 @@ function test_validate_arguments_rejects_invalid_mode() {
   local result=0
   validate_arguments || result=$?
 
-  assert_same '2' "$result"
+  assert_same '1' "$result"
 }
 
 function test_fetch_versions_uses_organization_endpoint() {
@@ -291,8 +301,8 @@ function test_process_candidates_dry_run_reports_images_and_attestations() {
   local output
   output=$(process_candidates)
 
-  assert_contains '[DRY-RUN] would delete version 1' "$output"
-  assert_contains '[DRY RUN] would delete provenance attestation sha256:attest' "$output"
+  assert_contains '[DRY-RUN] Would delete version 1' "$output"
+  assert_contains '[DRY RUN] Would delete provenance attestation sha256:attest' "$output"
   assert_not_contains 'gh api --method DELETE' "$(cat "$GH_CALL_LOG")"
 }
 
