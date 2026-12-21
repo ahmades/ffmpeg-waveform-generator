@@ -15,7 +15,7 @@ try:
 
     gi.require_version("Gdk", "3.0")
     gi.require_version("Gtk", "3.0")
-    from gi.repository import Gdk, GLib, Gtk
+    from gi.repository import Gdk, Gio, GLib, Gtk
 except (ImportError, ValueError) as error:
     print(
         "GTK frontend dependencies are missing. Install python3-gi and "
@@ -122,7 +122,7 @@ class ColorRow:
         self.label = Gtk.Label(label=label, xalign=0)
         self.label.set_size_request(LABEL_WIDTH, -1)
         self.picker = Gtk.ColorButton()
-        self.picker.set_use_alpha(True)
+        Gtk.ColorChooser.set_use_alpha(self.picker, True)
         self.picker.set_title(f"Choose {label.lower()}")
         self.entry = Gtk.Entry()
         self.entry.set_hexpand(True)
@@ -165,9 +165,14 @@ class WaveformWindow(Gtk.Window):
         self.set_position(Gtk.WindowPosition.CENTER)
         self.process = None
         self.process_config = None
+        self.generation_button_states = None
         self.saved_path = None
         self.close_when_finished = False
         self.log_buffer = Gtk.TextBuffer()
+        self.log_end_mark = self.log_buffer.create_mark(
+            "log-end", self.log_buffer.get_end_iter(), True
+        )
+        self.log_scroll_pending = False
         self.controls = {}
         self.color_rows = {}
 
@@ -206,7 +211,7 @@ class WaveformWindow(Gtk.Window):
         self.add_switch(switches, "Show time axis", "show_time_axis", False)
         self.add_switch(switches, "Split channel", "split_channel", False)
         self.add_switch(switches, "Quiet", "quiet", True)
-        self.add_switch(switches, "Show log", "show_log", False)
+        self.add_switch(switches, "Show log", "show_log", True)
         form.attach(switches, 0, 8, 3, 1)
         self.controls["output"].connect("changed", self.on_output_changed)
         self.controls["show_time_axis"].connect("notify::active", self.on_axis_toggled)
@@ -219,6 +224,8 @@ class WaveformWindow(Gtk.Window):
         self.add_button(buttons, "Save", self.on_save)
         self.add_button(buttons, "Save as", self.on_save_as)
         self.generate_button = self.add_button(buttons, "Generate", self.on_generate)
+        self.view_output_button = self.add_button(buttons, "View output", self.on_view_output)
+        self.view_output_button.set_sensitive(False)
         self.stop_button = self.add_button(buttons, "Stop", self.on_stop)
         self.stop_button.set_sensitive(False)
 
@@ -234,9 +241,13 @@ class WaveformWindow(Gtk.Window):
         log_view.set_monospace(True)
         log_view.set_wrap_mode(Gtk.WrapMode.NONE)
         log_scroll.add(log_view)
+        self.log_view = log_view
         self.log_scroll = log_scroll
         outer.pack_start(log_scroll, True, True, 0)
-        self.log_scroll.hide()
+        if self.controls["show_log"].get_active():
+            self.show_conditional_widget(self.log_scroll)
+        else:
+            self.log_scroll.hide()
 
         self.connect("delete-event", self.on_delete)
         self.connect("destroy", self.on_destroy)
@@ -308,6 +319,7 @@ class WaveformWindow(Gtk.Window):
 
     def on_output_changed(self, _entry):
         self.update_conditional_color_rows()
+        self.update_view_output_button()
 
     def on_axis_toggled(self, _control, _property):
         self.update_conditional_color_rows()
@@ -315,8 +327,60 @@ class WaveformWindow(Gtk.Window):
     def on_show_log_toggled(self, control, _property):
         if control.get_active():
             self.show_conditional_widget(self.log_scroll)
+            self.schedule_log_scroll()
         else:
             self.log_scroll.hide()
+
+    def output_file_path(self):
+        output = self.controls["output"].get_text()
+        if not output:
+            return None
+        path = Path(output)
+        if not path.is_absolute():
+            path = PROJECT_DIR / path
+        return path.resolve()
+
+    def update_view_output_button(self):
+        if not hasattr(self, "view_output_button"):
+            return
+        path = self.output_file_path()
+        available = self.process is None and path is not None and path.is_file()
+        self.view_output_button.set_sensitive(available)
+
+    def on_view_output(self, _button):
+        path = self.output_file_path()
+        if path is None or not path.is_file():
+            self.update_view_output_button()
+            return
+        uri = Gio.File.new_for_path(str(path)).get_uri()
+        try:
+            if not Gio.AppInfo.launch_default_for_uri(uri, None):
+                self.show_error(f"No default application is available for {path}.")
+        except GLib.Error as error:
+            self.show_error(f"Could not open output: {error.message}")
+
+    @staticmethod
+    def iter_buttons(widget):
+        if isinstance(widget, Gtk.Button):
+            yield widget
+        if isinstance(widget, Gtk.Container):
+            for child in widget.get_children():
+                yield from WaveformWindow.iter_buttons(child)
+
+    def set_generation_buttons(self, running):
+        if running:
+            self.generation_button_states = {
+                button: button.get_sensitive() for button in self.iter_buttons(self)
+            }
+            for button in self.generation_button_states:
+                button.set_sensitive(button is self.stop_button)
+            return
+
+        if self.generation_button_states is None:
+            return
+        for button, was_sensitive in self.generation_button_states.items():
+            button.set_sensitive(was_sensitive)
+        self.generation_button_states = None
 
     @staticmethod
     def add_button(box, label, callback):
@@ -331,7 +395,12 @@ class WaveformWindow(Gtk.Window):
             title=title,
             parent=self,
             action=action,
-            buttons=("Cancel", Gtk.ResponseType.CANCEL, "Select", Gtk.ResponseType.ACCEPT),
+        )
+        dialog.add_buttons(
+            "Cancel",
+            Gtk.ResponseType.CANCEL,
+            "Select",
+            Gtk.ResponseType.ACCEPT,
         )
         current = self.controls[key].get_text()
         if current:
@@ -386,8 +455,13 @@ class WaveformWindow(Gtk.Window):
     def choose_config_path(self, save=False):
         title = "Save configuration" if save else "Load configuration"
         action = Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN
-        buttons = ("Cancel", Gtk.ResponseType.CANCEL, "Save" if save else "Open", Gtk.ResponseType.ACCEPT)
-        dialog = Gtk.FileChooserDialog(title=title, parent=self, action=action, buttons=buttons)
+        dialog = Gtk.FileChooserDialog(title=title, parent=self, action=action)
+        dialog.add_buttons(
+            "Cancel",
+            Gtk.ResponseType.CANCEL,
+            "Save" if save else "Open",
+            Gtk.ResponseType.ACCEPT,
+        )
         filter_json = Gtk.FileFilter()
         filter_json.set_name("JSON files")
         filter_json.add_pattern("*.json")
@@ -470,13 +544,13 @@ class WaveformWindow(Gtk.Window):
         except (OSError, ValueError) as error:
             self.remove_process_config()
             self.process = None
+            self.update_view_output_button()
             self.show_error(f"Could not start generator: {error}")
             return
 
         self.log_buffer.set_text("")
         self.status.set_text("Generating...")
-        self.generate_button.set_sensitive(False)
-        self.stop_button.set_sensitive(True)
+        self.set_generation_buttons(True)
         threading.Thread(target=self.read_process_output, args=(self.process,), daemon=True).start()
         GLib.timeout_add(200, self.poll_process)
 
@@ -489,6 +563,20 @@ class WaveformWindow(Gtk.Window):
     def append_log(self, line):
         end = self.log_buffer.get_end_iter()
         self.log_buffer.insert(end, line)
+        self.log_buffer.move_mark(self.log_end_mark, self.log_buffer.get_end_iter())
+        self.schedule_log_scroll()
+        return False
+
+    def schedule_log_scroll(self):
+        if not self.log_scroll_pending:
+            self.log_scroll_pending = True
+            GLib.idle_add(self.scroll_log_to_end)
+
+    def scroll_log_to_end(self):
+        self.log_scroll_pending = False
+        self.log_view.scroll_to_mark(self.log_end_mark, 0.0, True, 0.0, 1.0)
+        adjustment = self.log_scroll.get_vadjustment()
+        adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
         return False
 
     def poll_process(self):
@@ -498,8 +586,8 @@ class WaveformWindow(Gtk.Window):
         if result is None:
             return GLib.SOURCE_CONTINUE
         self.process = None
-        self.stop_button.set_sensitive(False)
-        self.generate_button.set_sensitive(True)
+        self.set_generation_buttons(False)
+        self.update_view_output_button()
         self.remove_process_config()
         if result == 0:
             self.status.set_text("Generation completed successfully.")

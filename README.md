@@ -88,6 +88,8 @@ in the window, and the Stop button can terminate the running generator. Each
 color row has a picker and an editable FFmpeg color value. The text value is
 used for saving and generation; values the GTK color picker cannot represent
 remain editable and disable the picker until a representable color is entered.
+The View output button opens an existing output file with the desktop's default
+application and is disabled while generation is running.
 
 ### Docker
 
