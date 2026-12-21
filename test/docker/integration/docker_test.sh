@@ -22,7 +22,15 @@ function tear_down() {
 
 function test_docker_demo_generates_png_and_video() {
   unset -f docker 2> /dev/null || true
-  local test_image=${DEMO_IMAGE:-ghcr.io/ahmades/ffmpeg-waveform-generator:latest}
+  local test_image=${DEMO_IMAGE:-}
+  if [[ -z "$test_image" ]]; then
+    local local_test_image=ffmpeg-waveform-generator:pre-commit
+    if docker image inspect "$local_test_image" > /dev/null 2>&1; then
+      test_image=$local_test_image
+    else
+      test_image=ghcr.io/ahmades/ffmpeg-waveform-generator:latest
+    fi
+  fi
   assert_exec "env DEMO_IMAGE=\"$test_image\" DEMO_ASSET_DIR=\"$TEST_ASSET_DIR\" DEMO_OUTPUT_DIR=\"$TEST_OUTPUT_DIR\" DEMO_CONTAINER_OUTPUT_DIR=\"$TEST_CONTAINER_OUTPUT_DIR\" \"$REPO_ROOT/demo/basic/docker/run.sh\""
   assert_exec "find \"$TEST_OUTPUT_DIR\" -maxdepth 1 -type f -print | wc -l" --stdout '2'
   assert_file_exists "$TEST_OUTPUT_DIR/output.png"

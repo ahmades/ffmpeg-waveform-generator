@@ -1,26 +1,32 @@
-default_stages: [pre-commit, pre-push]
+default_stages: &default_stages [pre-commit, pre-push]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: check-merge-conflict
         name: Check merge conflicts
+        stages: *default_stages
 
       - id: mixed-line-ending
         name: Check mixed line endings
+        stages: *default_stages
 
       - id: trailing-whitespace
         name : Check trailing whitespace
         args: [--markdown-linebreak-ext=md]
+        stages: *default_stages
 
       - id: end-of-file-fixer
         name: Check end of files
+        stages: *default_stages
 
       - id: check-json
         name: Check JSON files
+        stages: *default_stages
 
       - id: check-yaml
         name: Check YAML files
+        stages: *default_stages
 
   - repo: https://github.com/rbubley/mirrors-prettier
     rev: v3.6.2
@@ -28,15 +34,31 @@ repos:
       - id: prettier
         name: Check html and css
         types_or: [html, css]
+        stages: *default_stages
 
   - repo: local
     hooks:
       - id: bash-syntax
         name: Check bash syntax
-        entry: find . -type f -name '*.sh' -exec bash -n {} +
+        entry: bash -c 'find . -type f -name "*.sh" -exec bash -n {} +'
         pass_filenames: false
-        language: system
+        language: unsupported
         types: [shell]
+        stages: *default_stages
+
+      # Run both in order with: pre-commit run --hook-stage manual
+      - id: docker-build
+        name: Build Docker image
+        entry: >
+          docker buildx build
+            --load
+            --file docker/Dockerfile
+            --tag ffmpeg-waveform-generator:pre-commit
+            .
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
 
   - repo: https://github.com/scop/pre-commit-shfmt
     rev: v3.15.0-1
@@ -45,6 +67,7 @@ repos:
         name: Check bash formatting
         pass_filenames: false
         args: [--diff, .]
+        stages: *default_stages
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.12.0.1
@@ -54,6 +77,7 @@ repos:
         entry: find . -type f -name '*.sh' -exec shellcheck {} +
         pass_filenames: false
         always_run: true
+        stages: *default_stages
 
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3
@@ -62,6 +86,7 @@ repos:
         name: Check spelling
         args: [.]
         pass_filenames: false
+        stages: *default_stages
 
   - repo: https://github.com/TypedDevs/bashunit
     # At the time of writing, the pre-commit hook was not yet released.
@@ -72,6 +97,14 @@ repos:
       - id: bashunit
         name: Run bash unit tests and coverage [ffmpeg-waveform-generator]
         args: [--suite, ffmpeg-waveform-generator-unit-test]
+        stages: *default_stages
       - id: bashunit
         name: Run bash unit tests and coverage [ci-scripts]
         args: [--suite, ci-scripts]
+        stages: *default_stages
+      - id: bashunit
+        name: Run Docker integration tests
+        args: [--suite, docker]
+        pass_filenames: false
+        always_run: true
+        stages: [manual]
