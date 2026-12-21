@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # this must be removed when rev is changed from d28443e7bf864f4baebc777e21eec9feb34ce636 to the upcoming version
+      - dependency-name: https://github.com/TypedDevs/bashunit
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
