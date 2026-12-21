@@ -29,7 +29,7 @@ repos:
         stages: *default_stages
 
   - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.6.2
+    rev: v3.10.3
     hooks:
       - id: prettier
         name: Check html and css
