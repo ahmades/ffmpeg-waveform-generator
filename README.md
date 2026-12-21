@@ -15,6 +15,7 @@ https://github.com/user-attachments/assets/2bea43cb-001d-4264-9a11-62028aaa187e
 - Bash
 - Command line usage: `getopt`, `ffmpeg`, `ffprobe`, `jq`, and `mimetype`.
 - Optional graphical YAD form: `yad`, `setsid`, `flock`, and everything required by command line usage.
+- Optional GTK form: Python 3, GTK 3, PyGObject, and everything required by command line usage. On Debian/Ubuntu, install `python3-gi` and `gir1.2-gtk-3.0`.
 - Demo workflow: `abc2midi`, `fluidsynth`, `envsubst`, and everything required by command line usage.
 - FFmpeg `drawbox` and `drawtext` filters to use the optional time axis. `drawtext` is commonly built with FreeType support.
 
@@ -65,6 +66,28 @@ values. Generate uses a per-session config under `/tmp`, independently of Load,
 Save, or Save as.
 
 The script writes to the path in `output`, replacing an existing file at that path.
+
+### GTK form
+
+Launch the GTK graphical form with the system Python 3:
+
+```bash
+python3 /path/to/ffmpeg-waveform-generator/gtk/gui.py
+```
+
+This frontend requires GTK 3 and PyGObject in addition to the command-line
+generator dependencies. Install the GTK bindings from your Linux distribution's
+package manager; for example, on Debian/Ubuntu:
+
+```bash
+sudo apt install python3-gi gir1.2-gtk-3.0
+```
+
+The form remains open while generation runs in the background. Its log is shown
+in the window, and the Stop button can terminate the running generator. Each
+color row has a picker and an editable FFmpeg color value. The text value is
+used for saving and generation; values the GTK color picker cannot represent
+remain editable and disable the picker until a representable color is entered.
 
 ### Docker
 

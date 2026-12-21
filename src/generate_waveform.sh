@@ -488,12 +488,14 @@ function generate_waveform() {
   else
     output_args+=("-frames:v" "1" "-update" "1")
   fi
-  run_logged --label FFmpeg -- ffmpeg -y \
+  if ! run_logged --label FFmpeg -- ffmpeg -y \
     -i "$INPUT" \
     -filter_complex "$FILTER" \
     "${other_args[@]}" \
     "${output_args[@]}" \
-    "$OUTPUT" 2>&1
+    "$OUTPUT" 2>&1; then
+    return 1
+  fi
   log INFO 'Generated: %s' "$OUTPUT"
 }
 
