@@ -38,6 +38,12 @@ log-junit=reports/ffmpeg-waveform-generator/integration/report.xml
 report-html=reports/ffmpeg-waveform-generator/integration/report.html
 coverage = false
 
+[suite:docker]
+paths = test/docker/integration
+log-junit=reports/docker/integration/report.xml
+report-html=reports/docker/integration/report.html
+coverage = false
+
 [suite:ci-scripts]
 paths = test/ci_scripts/unit
 log-junit=reports/ci_scripts/unit/report.xml

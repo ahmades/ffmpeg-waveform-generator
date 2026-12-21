@@ -10,7 +10,8 @@ mkdir -p \
   "$REPO_ROOT/reports/ffmpeg-waveform-generator/integration" \
   "$REPO_ROOT/reports/ffmpeg-waveform-generator/coverage/unit" \
   "$REPO_ROOT/reports/ci_scripts/unit" \
-  "$REPO_ROOT/reports/ci_scripts/coverage/unit"
+  "$REPO_ROOT/reports/ci_scripts/coverage/unit" \
+  "$REPO_ROOT/reports/docker/integration"
 
 function source_generator() {
   source "$REPO_ROOT/src/generate_waveform.sh"
