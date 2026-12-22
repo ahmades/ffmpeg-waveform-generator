@@ -160,14 +160,22 @@ class ColorRow:
 class WaveformWindow(Gtk.Window):
     def __init__(self):
         super().__init__(title=TITLE)
-        self.set_default_size(760, 760)
-        self.set_border_width(12)
+        self.set_border_width(0)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.process = None
         self.process_config = None
         self.generation_button_states = None
         self.saved_path = None
         self.close_when_finished = False
+        self.undo_history = []
+        self.redo_history = []
+        self.history_state = None
+        self.history_timeout = 0
+        self.applying_config = False
+        self.log_position = "bottom"
+        self.log_chord_source = 0
+        self.log_resize_source = 0
+        self.compact_size = None
         self.log_buffer = Gtk.TextBuffer()
         self.log_end_mark = self.log_buffer.create_mark(
             "log-end", self.log_buffer.get_end_iter(), True
@@ -177,9 +185,18 @@ class WaveformWindow(Gtk.Window):
         self.color_rows = {}
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        outer.set_margin_top(12)
+        outer.set_margin_start(12)
+        outer.set_margin_end(12)
         self.add(outer)
+        self.accel_group = Gtk.AccelGroup()
+        self.add_accel_group(self.accel_group)
+        self.build_menus(outer)
+        self.main_area = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.main_area.set_vexpand(True)
+        outer.pack_start(self.main_area, True, True, 0)
         form = Gtk.Grid(column_spacing=10, row_spacing=8)
-        outer.pack_start(form, False, False, 0)
+        self.form = form
 
         self.add_path_row(form, 0, "Input", "input", Gtk.FileChooserAction.OPEN)
         self.add_path_row(form, 1, "Output", "output", Gtk.FileChooserAction.SAVE)
@@ -211,18 +228,19 @@ class WaveformWindow(Gtk.Window):
         self.add_switch(switches, "Show time axis", "show_time_axis", False)
         self.add_switch(switches, "Split channel", "split_channel", False)
         self.add_switch(switches, "Quiet", "quiet", True)
-        self.add_switch(switches, "Show log", "show_log", True)
         form.attach(switches, 0, 8, 3, 1)
         self.controls["output"].connect("changed", self.on_output_changed)
         self.controls["show_time_axis"].connect("notify::active", self.on_axis_toggled)
-        self.controls["show_log"].connect("notify::active", self.on_show_log_toggled)
         self.update_conditional_color_rows()
 
         buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        outer.pack_start(buttons, False, False, 0)
-        self.add_button(buttons, "Load", self.on_load)
+        self.buttons = buttons
+        self.controls_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.controls_spacer = Gtk.Box()
+        self.actions_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.add_button(buttons, "Open configuration", self.on_open_configuration)
         self.add_button(buttons, "Save", self.on_save)
-        self.add_button(buttons, "Save as", self.on_save_as)
+        self.add_button(buttons, "Save As", self.on_save_as)
         self.generate_button = self.add_button(buttons, "Generate", self.on_generate)
         self.view_output_button = self.add_button(buttons, "View output", self.on_view_output)
         self.view_output_button.set_sensitive(False)
@@ -230,9 +248,24 @@ class WaveformWindow(Gtk.Window):
         self.stop_button.set_sensitive(False)
 
         self.status = Gtk.Label(label="Ready", xalign=0)
-        outer.pack_start(self.status, False, False, 0)
+        self.status.get_style_context().add_class("status-message")
+        self.status_css_provider = Gtk.CssProvider()
+        self.status_css_provider.load_from_data(
+            b".status-message { font: 9pt Sans; }"
+        )
+        Gtk.StyleContext.add_provider(
+            self.status.get_style_context(),
+            self.status_css_provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+        self.status.set_margin_bottom(12)
+        self.buttons.set_halign(Gtk.Align.START)
+        self.buttons.set_hexpand(False)
+        self.actions_panel.pack_start(self.buttons, False, False, 0)
+        self.actions_panel.pack_start(self.status, False, False, 0)
         log_scroll = Gtk.ScrolledWindow()
         log_scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        log_scroll.set_shadow_type(Gtk.ShadowType.IN)
         log_scroll.set_vexpand(True)
         log_scroll.set_no_show_all(True)
         log_view = Gtk.TextView(buffer=self.log_buffer)
@@ -243,14 +276,263 @@ class WaveformWindow(Gtk.Window):
         log_scroll.add(log_view)
         self.log_view = log_view
         self.log_scroll = log_scroll
-        outer.pack_start(log_scroll, True, True, 0)
-        if self.controls["show_log"].get_active():
+        self.log_scroll.set_hexpand(True)
+        self.log_paned = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+        self.log_paned.set_wide_handle(True)
+        self.log_paned.set_hexpand(True)
+        self.log_paned.set_vexpand(True)
+        self.log_paned.connect("notify::position", self.on_log_pane_position_changed)
+        self.log_pane_positions = {"bottom": 450, "right": 620}
+        self.show_log_switch.set_active(True)
+        self.connect_config_history()
+        self.history_state = self.collect_config()
+        self.update_undo_redo_items()
+
+        self.connect("delete-event", self.on_delete)
+        self.connect("destroy", self.on_destroy)
+        self.connect_key_handlers(self)
+        self.menu_items["stop"].set_sensitive(False)
+        self.update_view_output_button()
+
+    def connect_key_handlers(self, widget):
+        widget.connect("key-press-event", self.on_key_press)
+        if isinstance(widget, Gtk.Container):
+            for child in widget.get_children():
+                self.connect_key_handlers(child)
+
+    def build_menus(self, outer):
+        menu_bar = Gtk.MenuBar()
+        outer.pack_start(menu_bar, False, False, 0)
+        self.menu_items = {}
+
+        file_menu = Gtk.Menu()
+        file_root = Gtk.MenuItem.new_with_label("File")
+        file_root.set_submenu(file_menu)
+        menu_bar.append(file_root)
+        self.add_menu_item(
+            file_menu, "open_configuration", "Open configuration",
+            self.on_open_configuration, "<Control>o"
+        )
+        self.add_menu_item(file_menu, "save", "Save", self.on_save, "<Control>s")
+        self.add_menu_item(
+            file_menu, "save_as", "Save As", self.on_save_as, "<Control><Shift>s"
+        )
+        file_menu.append(Gtk.SeparatorMenuItem())
+        self.add_menu_item(file_menu, "exit", "Exit", self.on_exit, "<Control>q")
+
+        edit_menu = Gtk.Menu()
+        edit_root = Gtk.MenuItem.new_with_label("Edit")
+        edit_root.set_submenu(edit_menu)
+        menu_bar.append(edit_root)
+        self.add_menu_item(edit_menu, "undo", "Undo", self.on_undo, "<Control>z")
+        self.add_menu_item(edit_menu, "redo", "Redo", self.on_redo, "<Control>y")
+
+        view_menu = Gtk.Menu()
+        view_root = Gtk.MenuItem.new_with_label("View")
+        view_root.set_submenu(view_menu)
+        menu_bar.append(view_root)
+        self.show_log_item = Gtk.MenuItem()
+        show_log_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+        log_accel_label = Gtk.AccelLabel(label="Show log")
+        log_accel_label.set_accel(Gdk.KEY_l, Gdk.ModifierType.CONTROL_MASK)
+        log_accel_label.set_accel_widget(self.show_log_item)
+        log_accel_label.set_xalign(0)
+        log_accel_label.set_hexpand(True)
+        show_log_box.pack_start(log_accel_label, True, True, 0)
+        self.show_log_switch = Gtk.Switch()
+        self.show_log_switch.set_valign(Gtk.Align.CENTER)
+        self.show_log_switch.set_can_focus(False)
+        show_log_box.pack_end(self.show_log_switch, False, False, 0)
+        self.show_log_item.add(show_log_box)
+        self.show_log_item.connect("activate", self.on_show_log_item_activate)
+        self.show_log_switch.connect("notify::active", self.on_show_log_toggled)
+        self.show_log_switch.connect("button-press-event", self.on_show_log_switch_press)
+        self.show_log_switch.connect("button-release-event", self.on_show_log_switch_release)
+        view_menu.append(self.show_log_item)
+        self.menu_items["show_log"] = self.show_log_item
+
+        location_root = Gtk.MenuItem.new_with_label("Log window location")
+        location_menu = Gtk.Menu()
+        location_root.set_submenu(location_menu)
+        view_menu.append(location_root)
+        right_item = Gtk.RadioMenuItem.new_with_label(None, "Right (Ctrl+L, R)")
+        bottom_item = Gtk.RadioMenuItem.new_with_label(
+            right_item.get_group(), "Bottom (Ctrl+L, B)"
+        )
+        self.log_position_items = {"right": right_item, "bottom": bottom_item}
+        bottom_item.set_active(True)
+        right_item.connect("toggled", self.on_log_position_toggled, "right")
+        bottom_item.connect("toggled", self.on_log_position_toggled, "bottom")
+        location_menu.append(right_item)
+        location_menu.append(bottom_item)
+
+        run_menu = Gtk.Menu()
+        run_root = Gtk.MenuItem.new_with_label("Run")
+        run_root.set_submenu(run_menu)
+        menu_bar.append(run_root)
+        self.add_menu_item(run_menu, "generate", "Generate", self.on_generate, "<Control>g")
+        self.add_menu_item(
+            run_menu, "view_output", "View output", self.on_view_output,
+            "<Control><Shift>o"
+        )
+        run_menu.append(Gtk.SeparatorMenuItem())
+        self.add_menu_item(run_menu, "stop", "Stop", self.on_stop, "<Control>period")
+
+    def add_menu_item(self, menu, key, label, callback, accelerator=None):
+        item = Gtk.MenuItem.new_with_label(label)
+        item.connect("activate", callback)
+        if accelerator:
+            keyval, modifiers = Gtk.accelerator_parse(accelerator)
+            item.add_accelerator(
+                "activate", self.accel_group, keyval, modifiers, Gtk.AccelFlags.VISIBLE
+            )
+        menu.append(item)
+        self.menu_items[key] = item
+        return item
+
+    def set_log_position(self, position, log_visible=None):
+        if hasattr(self, "log_paned") and self.log_paned.get_child1() is not None:
+            old_position = self.log_paned.get_position()
+            if old_position > 0:
+                self.log_pane_positions[self.log_position] = old_position
+        self.log_position = position
+        for child in self.main_area.get_children():
+            self.main_area.remove(child)
+        for child in self.controls_panel.get_children():
+            self.controls_panel.remove(child)
+        for child in (self.log_paned.get_child1(), self.log_paned.get_child2()):
+            if child is not None:
+                self.log_paned.remove(child)
+
+        if log_visible is None:
+            log_visible = self.show_log_switch.get_active()
+        self.log_scroll.set_margin_bottom(6)
+        if position == "right":
+            self.log_scroll.set_size_request(320, -1)
+            self.controls_panel.pack_start(self.form, False, False, 0)
+            self.controls_panel.pack_start(self.controls_spacer, True, True, 0)
+            self.controls_panel.pack_start(self.actions_panel, False, False, 0)
+            self.main_area.set_orientation(Gtk.Orientation.HORIZONTAL)
+            if log_visible:
+                self.log_paned.set_orientation(Gtk.Orientation.HORIZONTAL)
+                self.log_paned.pack1(self.controls_panel, resize=False, shrink=False)
+                self.log_paned.pack2(self.log_scroll, resize=True, shrink=True)
+                self.main_area.pack_start(self.log_paned, True, True, 0)
+            else:
+                self.main_area.pack_start(self.controls_panel, False, False, 0)
+        else:
+            self.log_scroll.set_size_request(-1, 180)
+            self.main_area.set_orientation(Gtk.Orientation.VERTICAL)
+            if log_visible:
+                self.log_paned.set_orientation(Gtk.Orientation.VERTICAL)
+                self.log_paned.pack1(self.form, resize=False, shrink=False)
+                self.log_paned.pack2(self.log_scroll, resize=True, shrink=True)
+                self.main_area.pack_start(self.log_paned, True, True, 0)
+                self.main_area.pack_start(self.actions_panel, False, False, 0)
+            else:
+                self.controls_panel.pack_start(self.form, False, False, 0)
+                self.controls_panel.pack_start(self.actions_panel, False, False, 0)
+                self.main_area.pack_start(self.controls_panel, False, False, 0)
+        if log_visible:
+            self.log_paned.set_position(self.log_pane_positions[position])
+        self.main_area.show_all()
+        if log_visible:
             self.show_conditional_widget(self.log_scroll)
         else:
             self.log_scroll.hide()
 
-        self.connect("delete-event", self.on_delete)
-        self.connect("destroy", self.on_destroy)
+    def on_log_pane_position_changed(self, paned, _property):
+        position = paned.get_position()
+        if position > 0:
+            self.log_pane_positions[self.log_position] = position
+
+    def on_log_position_toggled(self, item, position):
+        if item.get_active():
+            self.transition_log_layout(position)
+
+    def transition_log_layout(self, position):
+        if self.log_resize_source:
+            GLib.source_remove(self.log_resize_source)
+            self.log_resize_source = 0
+
+        log_visible = self.show_log_switch.get_active()
+        self.set_log_position(position, log_visible=False)
+        self.resize_compact()
+        if log_visible and self.get_realized():
+            self.log_resize_source = GLib.timeout_add(
+                75, self.finish_log_layout_transition, position
+            )
+        return GLib.SOURCE_REMOVE
+
+    def finish_log_layout_transition(self, position):
+        self.log_resize_source = 0
+        if not self.show_log_switch.get_active() or position != self.log_position:
+            return GLib.SOURCE_REMOVE
+        self.set_log_position(position, log_visible=True)
+        return self.resize_for_log_position()
+
+    def resize_compact(self):
+        if not self.get_realized():
+            return GLib.SOURCE_REMOVE
+        _minimum, natural = self.get_child().get_preferred_size()
+        self.compact_size = (natural.width, natural.height)
+        self.resize(natural.width, natural.height)
+        return GLib.SOURCE_REMOVE
+
+    def resize_for_log_position(self):
+        if not self.get_realized():
+            return GLib.SOURCE_REMOVE
+        if self.compact_size is None:
+            self.resize_compact()
+        compact_width, compact_height = self.compact_size
+        if self.log_position == "right":
+            self.resize(compact_width + 320, compact_height)
+        else:
+            self.resize(compact_width, compact_height + 180)
+        return GLib.SOURCE_REMOVE
+
+    def on_key_press(self, _window, event):
+        keyval = Gdk.keyval_to_lower(event.keyval)
+        modifiers = event.state & Gtk.accelerator_get_default_mod_mask()
+        if self.log_chord_source:
+            if modifiers in (0, Gdk.ModifierType.SHIFT_MASK) and keyval in (
+                Gdk.KEY_b,
+                Gdk.KEY_r,
+            ):
+                GLib.source_remove(self.log_chord_source)
+                self.log_chord_source = 0
+                position = "bottom" if keyval == Gdk.KEY_b else "right"
+                self.log_position_items[position].set_active(True)
+                return True
+            GLib.source_remove(self.log_chord_source)
+            self.log_chord_source = 0
+            self.show_log_switch.set_active(not self.show_log_switch.get_active())
+
+        if modifiers == Gdk.ModifierType.CONTROL_MASK and keyval == Gdk.KEY_l:
+            self.log_chord_source = GLib.timeout_add(700, self.finish_log_chord)
+            return True
+        return False
+
+    def finish_log_chord(self):
+        self.log_chord_source = 0
+        self.show_log_switch.set_active(not self.show_log_switch.get_active())
+        return GLib.SOURCE_REMOVE
+
+    def on_show_log_item_activate(self, _item):
+        self.show_log_switch.set_active(not self.show_log_switch.get_active())
+
+    def on_show_log_switch_press(self, _switch, event):
+        if event.button == 1:
+            self.show_log_switch.set_active(not self.show_log_switch.get_active())
+            return True
+        return False
+
+    @staticmethod
+    def on_show_log_switch_release(_switch, event):
+        return event.button == 1
+
+    def on_exit(self, _item):
+        self.close()
 
     @staticmethod
     def on_destroy(_window):
@@ -324,12 +606,80 @@ class WaveformWindow(Gtk.Window):
     def on_axis_toggled(self, _control, _property):
         self.update_conditional_color_rows()
 
+    def connect_config_history(self):
+        for control in self.controls.values():
+            if isinstance(control, Gtk.Entry):
+                control.connect("changed", self.on_config_changed)
+            elif isinstance(control, Gtk.SpinButton):
+                control.connect("value-changed", self.on_config_changed)
+            elif isinstance(control, Gtk.ComboBox):
+                control.connect("changed", self.on_config_changed)
+            elif isinstance(control, Gtk.Switch):
+                control.connect("notify::active", self.on_config_changed)
+        for row in self.color_rows.values():
+            row.entry.connect("changed", self.on_config_changed)
+
+    def on_config_changed(self, *_args):
+        if self.applying_config or self.history_state is None:
+            return
+        self.menu_items["undo"].set_sensitive(self.process is None)
+        self.menu_items["redo"].set_sensitive(False)
+        if self.history_timeout:
+            GLib.source_remove(self.history_timeout)
+        self.history_timeout = GLib.timeout_add(450, self.commit_history_change)
+
+    def commit_history_change(self):
+        self.history_timeout = 0
+        if self.applying_config or self.history_state is None:
+            return GLib.SOURCE_REMOVE
+        current = self.collect_config()
+        if current != self.history_state:
+            self.undo_history.append(self.history_state)
+            if len(self.undo_history) > 100:
+                del self.undo_history[0]
+            self.redo_history.clear()
+            self.history_state = current
+        self.update_undo_redo_items()
+        return GLib.SOURCE_REMOVE
+
+    def flush_history_change(self):
+        if self.history_timeout:
+            GLib.source_remove(self.history_timeout)
+            self.history_timeout = 0
+        self.commit_history_change()
+
+    def update_undo_redo_items(self):
+        if not hasattr(self, "menu_items"):
+            return
+        editable = self.process is None
+        self.menu_items["undo"].set_sensitive(editable and bool(self.undo_history))
+        self.menu_items["redo"].set_sensitive(editable and bool(self.redo_history))
+
+    def on_undo(self, _item):
+        self.flush_history_change()
+        if not self.undo_history:
+            return
+        self.redo_history.append(self.collect_config())
+        previous = self.undo_history.pop()
+        self.apply_config(previous, record_history=False)
+        self.history_state = self.collect_config()
+        self.update_undo_redo_items()
+
+    def on_redo(self, _item):
+        self.flush_history_change()
+        if not self.redo_history:
+            return
+        self.undo_history.append(self.collect_config())
+        following = self.redo_history.pop()
+        self.apply_config(following, record_history=False)
+        self.history_state = self.collect_config()
+        self.update_undo_redo_items()
+
     def on_show_log_toggled(self, control, _property):
+        self.transition_log_layout(self.log_position)
         if control.get_active():
             self.show_conditional_widget(self.log_scroll)
             self.schedule_log_scroll()
-        else:
-            self.log_scroll.hide()
 
     def output_file_path(self):
         output = self.controls["output"].get_text()
@@ -346,6 +696,8 @@ class WaveformWindow(Gtk.Window):
         path = self.output_file_path()
         available = self.process is None and path is not None and path.is_file()
         self.view_output_button.set_sensitive(available)
+        if hasattr(self, "menu_items"):
+            self.menu_items["view_output"].set_sensitive(available)
 
     def on_view_output(self, _button):
         path = self.output_file_path()
@@ -374,13 +726,17 @@ class WaveformWindow(Gtk.Window):
             }
             for button in self.generation_button_states:
                 button.set_sensitive(button is self.stop_button)
-            return
+        elif self.generation_button_states is not None:
+            for button, was_sensitive in self.generation_button_states.items():
+                button.set_sensitive(was_sensitive)
+            self.generation_button_states = None
 
-        if self.generation_button_states is None:
-            return
-        for button, was_sensitive in self.generation_button_states.items():
-            button.set_sensitive(was_sensitive)
-        self.generation_button_states = None
+        for key in ("open_configuration", "save", "save_as", "generate"):
+            self.menu_items[key].set_sensitive(not running)
+        self.menu_items["stop"].set_sensitive(running)
+        self.menu_items["view_output"].set_sensitive(False if running else True)
+        self.update_view_output_button()
+        self.update_undo_redo_items()
 
     @staticmethod
     def add_button(box, label, callback):
@@ -435,25 +791,43 @@ class WaveformWindow(Gtk.Window):
             config[key] = self.color_rows[key].entry.get_text()
         return config
 
-    def apply_config(self, values):
+    def apply_config(self, values, record_history=True):
+        if record_history and self.history_state is not None:
+            self.flush_history_change()
+        previous = self.history_state
         config = DEFAULTS.copy()
         config.update(values)
-        self.controls["input"].set_text(str(config["input"] or ""))
-        self.controls["output"].set_text(str(config["output"] or ""))
-        self.controls["width"].set_value(float(config["width"] or 600))
-        self.controls["height"].set_value(float(config["height"] or 200))
-        scales = ("lin", "log", "sqrt", "cbrt")
-        scale = config["amplitude_scale"]
-        self.controls["amplitude_scale"].set_active(scales.index(scale) if scale in scales else 0)
-        for _label, key in COLOR_KEYS:
-            self.color_rows[key].entry.set_text(str(config[key]))
-        self.controls["start_time"].set_value(float(config["start_time"] or 0))
-        self.controls["end_time"].set_value(float(config["end_time"] or 0))
-        for key in ("show_time_axis", "split_channel", "quiet"):
-            self.controls[key].set_active(bool(config[key]))
+        self.applying_config = True
+        try:
+            self.controls["input"].set_text(str(config["input"] or ""))
+            self.controls["output"].set_text(str(config["output"] or ""))
+            self.controls["width"].set_value(float(config["width"] or 600))
+            self.controls["height"].set_value(float(config["height"] or 200))
+            scales = ("lin", "log", "sqrt", "cbrt")
+            scale = config["amplitude_scale"]
+            self.controls["amplitude_scale"].set_active(
+                scales.index(scale) if scale in scales else 0
+            )
+            for _label, key in COLOR_KEYS:
+                self.color_rows[key].entry.set_text(str(config[key]))
+            self.controls["start_time"].set_value(float(config["start_time"] or 0))
+            self.controls["end_time"].set_value(float(config["end_time"] or 0))
+            for key in ("show_time_axis", "split_channel", "quiet"):
+                self.controls[key].set_active(bool(config[key]))
+        finally:
+            self.applying_config = False
+        current = self.collect_config()
+        if self.history_state is not None:
+            if record_history and current != previous:
+                self.undo_history.append(previous)
+                if len(self.undo_history) > 100:
+                    del self.undo_history[0]
+                self.redo_history.clear()
+            self.history_state = current
+            self.update_undo_redo_items()
 
     def choose_config_path(self, save=False):
-        title = "Save configuration" if save else "Load configuration"
+        title = "Save configuration" if save else "Open configuration"
         action = Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN
         dialog = Gtk.FileChooserDialog(title=title, parent=self, action=action)
         dialog.add_buttons(
@@ -482,7 +856,7 @@ class WaveformWindow(Gtk.Window):
         dialog.destroy()
         return selected
 
-    def on_load(self, _button):
+    def on_open_configuration(self, _button):
         selected = self.choose_config_path()
         if not selected:
             return
@@ -493,9 +867,9 @@ class WaveformWindow(Gtk.Window):
                 raise ValueError("Configuration must be a JSON object.")
             self.apply_config(values)
             self.saved_path = selected
-            self.status.set_text(f"Loaded {selected}")
+            self.status.set_text(f"Opened {selected}")
         except (OSError, json.JSONDecodeError, ValueError, TypeError) as error:
-            self.show_error(f"Could not load configuration: {error}")
+            self.show_error(f"Could not open configuration: {error}")
 
     def save_to_path(self, path):
         try:
@@ -662,6 +1036,7 @@ def main():
         return 1
     window = WaveformWindow()
     window.show_all()
+    GLib.idle_add(window.transition_log_layout, window.log_position)
     Gtk.main()
     return 0
 
