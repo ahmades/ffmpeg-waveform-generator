@@ -69,6 +69,13 @@ function test_generate_waveform_builds_video_command() {
   assert_same 'log INFO Generated: %s fixture.mp4' "${GENERATE_WAVEFORM_CALLS[1]}"
 }
 
+function test_generate_waveform_accepts_case_insensitive_rainbow_color() {
+  assert_exec \
+    "(WAVEFORM_COLOR=RaINbOW; build_waveform_color; printf \"%s\" \"\$WAVEFORM_GEQ_OPTIONS\")" \
+    --exit 0 \
+    --stdout-contains "r='255*(0.5+0.5*cos(2*PI*X/W))'"
+}
+
 function test_generate_waveform_propagates_ffmpeg_failure() {
   local status=0
   QUIET=true

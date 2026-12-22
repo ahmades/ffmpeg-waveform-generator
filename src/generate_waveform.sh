@@ -386,7 +386,7 @@ function build_waveform_color() {
   local blue
   WAVEFORM_GEQ_OPTIONS=
   SHOWWAVES_BASE_COLOR=white
-  if [[ "$WAVEFORM_COLOR" == "rainbow" ]]; then
+  if [[ "${WAVEFORM_COLOR,,}" == "rainbow" ]]; then
     red="255*(0.5+0.5*cos(2*PI*X/W))"
     green="255*(0.5+0.5*cos(2*PI*X/W-2*PI/3))"
     blue="255*(0.5+0.5*cos(2*PI*X/W+2*PI/3))"
