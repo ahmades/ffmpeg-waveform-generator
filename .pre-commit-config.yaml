@@ -112,3 +112,13 @@ repos:
       - id: ruff-check
         args: [--select, I, --fix, .]
       - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pytest-check
+        name: pytest-check
+        entry: pytest
+        args: [--junit-xml=reports/gui/unit/report.xml, --cov=., --cov-report=html:reports/gui/coverage]
+        language: system
+        pass_filenames: false
+        always_run: true
