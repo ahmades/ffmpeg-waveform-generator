@@ -9,9 +9,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    ignore:
-      # this must be removed when rev is changed from d28443e7bf864f4baebc777e21eec9feb34ce636 to the upcoming version
-      - dependency-name: https://github.com/TypedDevs/bashunit
 
   - package-ecosystem: docker
     directory: /docker
