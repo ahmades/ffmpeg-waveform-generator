@@ -54,7 +54,14 @@ COLOR_KEYS = (
 
 
 def parse_color(value):
-    """Return a GTK color when the FFmpeg value has an unambiguous preview."""
+    """Return a GTK color when the FFmpeg value has an unambiguous preview.
+
+    Args:
+        value: FFmpeg color text to parse.
+
+    Returns:
+        Gdk.RGBA | None: Parsed color, or None when it cannot be previewed.
+    """
     value = value.strip()
     match = re.fullmatch(r"#?([0-9a-fA-F]{6})([0-9a-fA-F]{2})?", value)
     if match:
@@ -92,6 +99,14 @@ def parse_color(value):
 
 
 def color_to_hex(color):
+    """Convert a GTK RGBA color to a hexadecimal string.
+
+    Args:
+        color: GTK color to encode.
+
+    Returns:
+        str: Hexadecimal RGB or RGBA color text.
+    """
     red, green, blue, alpha = (
         round(max(0, min(1, channel)) * 255)
         for channel in (color.red, color.green, color.blue, color.alpha)
@@ -102,6 +117,14 @@ def color_to_hex(color):
 
 
 def is_video_output(path):
+    """Return whether the output path's MIME type is a video.
+
+    Args:
+        path: Output filename to inspect.
+
+    Returns:
+        bool: Whether the filename resolves to a video MIME type.
+    """
     if not path.strip():
         return False
     try:
@@ -117,7 +140,18 @@ def is_video_output(path):
 
 
 class ColorRow:
+    """Pair a color text entry with a synchronized GTK color picker."""
+
     def __init__(self, label, value):
+        """Create the labeled entry and alpha-aware color picker.
+
+        Args:
+            label: Text shown beside the color controls.
+            value: Initial FFmpeg color value.
+
+        Returns:
+            None.
+        """
         self.box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         self.label = Gtk.Label(label=label, xalign=0)
         self.label.set_size_request(LABEL_WIDTH, -1)
@@ -136,9 +170,25 @@ class ColorRow:
         self.sync_picker()
 
     def on_entry_changed(self, _entry):
+        """Refresh the picker preview after the text value changes.
+
+        Args:
+            _entry: GTK entry that emitted the changed signal.
+
+        Returns:
+            None.
+        """
         self.sync_picker()
 
     def sync_picker(self):
+        """Update picker state and preview from the current color text.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         color = parse_color(self.entry.get_text())
         self.picker.set_sensitive(color is not None)
         if color is not None:
@@ -153,12 +203,30 @@ class ColorRow:
             self.picker.set_tooltip_text("No picker preview for this FFmpeg color value")
 
     def on_color_set(self, _picker):
+        """Write the selected picker color to the text entry.
+
+        Args:
+            _picker: GTK color picker that emitted the color-set signal.
+
+        Returns:
+            None.
+        """
         if not self.syncing:
             self.entry.set_text(color_to_hex(self.picker.get_rgba()))
 
 
 class WaveformWindow(Gtk.Window):
+    """Configure waveform generation and manage its GTK controls and log."""
+
     def __init__(self):
+        """Build the application window, controls, menus, and log pane.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         super().__init__(title=TITLE)
         self.set_border_width(0)
         self.set_position(Gtk.WindowPosition.CENTER)
@@ -295,12 +363,28 @@ class WaveformWindow(Gtk.Window):
         self.update_view_output_button()
 
     def connect_key_handlers(self, widget):
+        """Attach the window's keyboard handler throughout a widget subtree.
+
+        Args:
+            widget: Root widget whose descendants receive the handler.
+
+        Returns:
+            None.
+        """
         widget.connect("key-press-event", self.on_key_press)
         if isinstance(widget, Gtk.Container):
             for child in widget.get_children():
                 self.connect_key_handlers(child)
 
     def build_menus(self, outer):
+        """Create the application menus and register their actions.
+
+        Args:
+            outer: Container that receives the menu bar.
+
+        Returns:
+            None.
+        """
         menu_bar = Gtk.MenuBar()
         outer.pack_start(menu_bar, False, False, 0)
         self.menu_items = {}
@@ -379,6 +463,18 @@ class WaveformWindow(Gtk.Window):
         self.add_menu_item(run_menu, "stop", "Stop", self.on_stop, "<Control>period")
 
     def add_menu_item(self, menu, key, label, callback, accelerator=None):
+        """Create, connect, and register a menu item with an optional shortcut.
+
+        Args:
+            menu: Menu that receives the item.
+            key: Internal name used to retrieve the item.
+            label: User-visible item label.
+            callback: Handler invoked when the item is activated.
+            accelerator: Optional GTK accelerator string.
+
+        Returns:
+            Gtk.MenuItem: The created menu item.
+        """
         item = Gtk.MenuItem.new_with_label(label)
         item.connect("activate", callback)
         if accelerator:
@@ -391,6 +487,15 @@ class WaveformWindow(Gtk.Window):
         return item
 
     def set_log_position(self, position, log_visible=None):
+        """Rebuild the main area for the selected log location and visibility.
+
+        Args:
+            position: Log placement, either "bottom" or "right".
+            log_visible: Whether to attach the log pane; defaults to the switch.
+
+        Returns:
+            None.
+        """
         if hasattr(self, "log_paned") and self.log_paned.get_child1() is not None:
             old_position = self.log_paned.get_position()
             if old_position > 0:
@@ -442,15 +547,41 @@ class WaveformWindow(Gtk.Window):
             self.log_scroll.hide()
 
     def on_log_pane_position_changed(self, paned, _property):
+        """Remember the current splitter position for the active layout.
+
+        Args:
+            paned: GTK pane whose divider moved.
+            _property: Name of the changed GObject property.
+
+        Returns:
+            None.
+        """
         position = paned.get_position()
         if position > 0:
             self.log_pane_positions[self.log_position] = position
 
     def on_log_position_toggled(self, item, position):
+        """Apply a newly selected log location.
+
+        Args:
+            item: Radio menu item that changed state.
+            position: Selected placement, either "bottom" or "right".
+
+        Returns:
+            None.
+        """
         if item.get_active():
             self.transition_log_layout(position)
 
     def transition_log_layout(self, position):
+        """Resize through compact controls before applying the selected layout.
+
+        Args:
+            position: Log placement, either "bottom" or "right".
+
+        Returns:
+            int: GLib source result removing this idle callback.
+        """
         if self.log_resize_source:
             GLib.source_remove(self.log_resize_source)
             self.log_resize_source = 0
@@ -465,6 +596,14 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def finish_log_layout_transition(self, position):
+        """Attach the log pane and resize for the selected layout.
+
+        Args:
+            position: Log placement requested by the pending transition.
+
+        Returns:
+            int: GLib source result returned by the resize callback.
+        """
         self.log_resize_source = 0
         if not self.show_log_switch.get_active() or position != self.log_position:
             return GLib.SOURCE_REMOVE
@@ -472,6 +611,14 @@ class WaveformWindow(Gtk.Window):
         return self.resize_for_log_position()
 
     def resize_compact(self):
+        """Resize the window to the natural size of its content.
+
+        Args:
+            None.
+
+        Returns:
+            int: GLib source result removing this idle callback.
+        """
         if not self.get_realized():
             return GLib.SOURCE_REMOVE
         _minimum, natural = self.get_child().get_preferred_size()
@@ -480,6 +627,14 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def resize_for_log_position(self):
+        """Expand the compact window along the selected log pane's axis.
+
+        Args:
+            None.
+
+        Returns:
+            int: GLib source result removing this idle callback.
+        """
         if not self.get_realized():
             return GLib.SOURCE_REMOVE
         if self.compact_size is None:
@@ -492,6 +647,15 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def on_key_press(self, _window, event):
+        """Handle log-layout shortcuts and the window's keyboard commands.
+
+        Args:
+            _window: GTK window that received the key event.
+            event: Keyboard event to interpret.
+
+        Returns:
+            bool: Whether the event was consumed.
+        """
         keyval = Gdk.keyval_to_lower(event.keyval)
         modifiers = event.state & Gtk.accelerator_get_default_mod_mask()
         if self.log_chord_source:
@@ -514,14 +678,39 @@ class WaveformWindow(Gtk.Window):
         return False
 
     def finish_log_chord(self):
+        """Toggle log visibility when a log shortcut chord expires.
+
+        Args:
+            None.
+
+        Returns:
+            int: GLib source result removing the timeout callback.
+        """
         self.log_chord_source = 0
         self.show_log_switch.set_active(not self.show_log_switch.get_active())
         return GLib.SOURCE_REMOVE
 
     def on_show_log_item_activate(self, _item):
+        """Toggle log visibility from the View menu.
+
+        Args:
+            _item: Activated menu item.
+
+        Returns:
+            None.
+        """
         self.show_log_switch.set_active(not self.show_log_switch.get_active())
 
     def on_show_log_switch_press(self, _switch, event):
+        """Handle a primary-button press on the Show log switch.
+
+        Args:
+            _switch: GTK switch that received the event.
+            event: Mouse button event.
+
+        Returns:
+            bool: Whether the press was handled.
+        """
         if event.button == 1:
             self.show_log_switch.set_active(not self.show_log_switch.get_active())
             return True
@@ -529,17 +718,54 @@ class WaveformWindow(Gtk.Window):
 
     @staticmethod
     def on_show_log_switch_release(_switch, event):
+        """Consume the primary-button release handled by the switch callback.
+
+        Args:
+            _switch: GTK switch that received the event.
+            event: Mouse button event.
+
+        Returns:
+            bool: Whether the primary-button release should be consumed.
+        """
         return event.button == 1
 
     def on_exit(self, _item):
+        """Close the application window from the File menu.
+
+        Args:
+            _item: Activated File menu item.
+
+        Returns:
+            None.
+        """
         self.close()
 
     @staticmethod
     def on_destroy(_window):
+        """Quit the GTK main loop after the window is destroyed.
+
+        Args:
+            _window: GTK window being destroyed.
+
+        Returns:
+            None.
+        """
         if Gtk.main_level() > 0:
             Gtk.main_quit()
 
     def add_path_row(self, grid, row, label, key, action):
+        """Add a labeled path entry and file chooser to the form grid.
+
+        Args:
+            grid: Grid receiving the row widgets.
+            row: Grid row index.
+            label: User-visible field label.
+            key: Configuration key associated with the entry.
+            action: GTK file chooser action for the Browse button.
+
+        Returns:
+            None.
+        """
         label_widget = Gtk.Label(label=label, xalign=0)
         label_widget.set_size_request(LABEL_WIDTH, -1)
         grid.attach(label_widget, 0, row, 1, 1)
@@ -552,6 +778,20 @@ class WaveformWindow(Gtk.Window):
         grid.attach(browse, 2, row, 1, 1)
 
     def add_labeled_spin(self, box, label, key, lower, upper, initial, step):
+        """Add a labeled numeric spinner to a horizontal box.
+
+        Args:
+            box: Container receiving the label and spinner.
+            label: User-visible field label.
+            key: Configuration key associated with the spinner.
+            lower: Minimum permitted value.
+            upper: Maximum permitted value.
+            initial: Initial spinner value.
+            step: Increment used by the spinner.
+
+        Returns:
+            None.
+        """
         control = Gtk.SpinButton.new_with_range(lower, upper, step)
         control.set_digits(3 if step < 1 else 0)
         control.set_value(initial)
@@ -560,6 +800,21 @@ class WaveformWindow(Gtk.Window):
         self.controls[key] = control
 
     def add_grid_spin(self, grid, row, label, key, lower, upper, initial, step):
+        """Add a labeled numeric spinner spanning the remaining grid columns.
+
+        Args:
+            grid: Grid receiving the widgets.
+            row: Grid row index.
+            label: User-visible field label.
+            key: Configuration key associated with the spinner.
+            lower: Minimum permitted value.
+            upper: Maximum permitted value.
+            initial: Initial spinner value.
+            step: Increment used by the spinner.
+
+        Returns:
+            None.
+        """
         control = Gtk.SpinButton.new_with_range(lower, upper, step)
         control.set_digits(3 if step < 1 else 0)
         control.set_value(initial)
@@ -571,6 +826,17 @@ class WaveformWindow(Gtk.Window):
         self.controls[key] = control
 
     def add_switch(self, box, label, key, initial):
+        """Add a labeled switch and store it by configuration key.
+
+        Args:
+            box: Container receiving the switch row.
+            label: User-visible switch label.
+            key: Configuration key associated with the switch.
+            initial: Initial active state.
+
+        Returns:
+            None.
+        """
         control = Gtk.Switch()
         control.set_active(initial)
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -582,6 +848,14 @@ class WaveformWindow(Gtk.Window):
         self.controls[key] = control
 
     def update_conditional_color_rows(self):
+        """Show marker and axis color fields only when their options apply.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if not self.color_rows:
             return
         if is_video_output(self.controls["output"].get_text()):
@@ -595,18 +869,51 @@ class WaveformWindow(Gtk.Window):
 
     @staticmethod
     def show_conditional_widget(widget):
+        """Reveal a conditional widget while preserving its no-show-all setting.
+
+        Args:
+            widget: Conditional GTK widget to reveal.
+
+        Returns:
+            None.
+        """
         widget.set_no_show_all(False)
         widget.show_all()
         widget.set_no_show_all(True)
 
     def on_output_changed(self, _entry):
+        """Refresh conditional colors and output availability after edits.
+
+        Args:
+            _entry: Output entry that emitted the changed signal.
+
+        Returns:
+            None.
+        """
         self.update_conditional_color_rows()
         self.update_view_output_button()
 
     def on_axis_toggled(self, _control, _property):
+        """Refresh axis-color visibility when the time-axis option changes.
+
+        Args:
+            _control: Switch whose active state changed.
+            _property: Name of the changed GObject property.
+
+        Returns:
+            None.
+        """
         self.update_conditional_color_rows()
 
     def connect_config_history(self):
+        """Connect editable controls to the configuration history tracker.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         for control in self.controls.values():
             if isinstance(control, Gtk.Entry):
                 control.connect("changed", self.on_config_changed)
@@ -620,6 +927,14 @@ class WaveformWindow(Gtk.Window):
             row.entry.connect("changed", self.on_config_changed)
 
     def on_config_changed(self, *_args):
+        """Schedule a history commit after a configuration control changes.
+
+        Args:
+            *_args: GTK signal arguments, which are not used.
+
+        Returns:
+            None.
+        """
         if self.applying_config or self.history_state is None:
             return
         self.menu_items["undo"].set_sensitive(self.process is None)
@@ -629,6 +944,14 @@ class WaveformWindow(Gtk.Window):
         self.history_timeout = GLib.timeout_add(450, self.commit_history_change)
 
     def commit_history_change(self):
+        """Store the current configuration as one undoable history entry.
+
+        Args:
+            None.
+
+        Returns:
+            int: GLib source result removing the timeout callback.
+        """
         self.history_timeout = 0
         if self.applying_config or self.history_state is None:
             return GLib.SOURCE_REMOVE
@@ -643,12 +966,28 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def flush_history_change(self):
+        """Commit a pending configuration edit immediately.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if self.history_timeout:
             GLib.source_remove(self.history_timeout)
             self.history_timeout = 0
         self.commit_history_change()
 
     def update_undo_redo_items(self):
+        """Enable or disable undo and redo menu items for the current state.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if not hasattr(self, "menu_items"):
             return
         editable = self.process is None
@@ -656,6 +995,14 @@ class WaveformWindow(Gtk.Window):
         self.menu_items["redo"].set_sensitive(editable and bool(self.redo_history))
 
     def on_undo(self, _item):
+        """Restore the previous configuration and update redo history.
+
+        Args:
+            _item: Activated Undo menu item.
+
+        Returns:
+            None.
+        """
         self.flush_history_change()
         if not self.undo_history:
             return
@@ -666,6 +1013,14 @@ class WaveformWindow(Gtk.Window):
         self.update_undo_redo_items()
 
     def on_redo(self, _item):
+        """Restore the next configuration and update undo history.
+
+        Args:
+            _item: Activated Redo menu item.
+
+        Returns:
+            None.
+        """
         self.flush_history_change()
         if not self.redo_history:
             return
@@ -676,12 +1031,29 @@ class WaveformWindow(Gtk.Window):
         self.update_undo_redo_items()
 
     def on_show_log_toggled(self, control, _property):
+        """Rebuild and resize the selected layout after log visibility changes.
+
+        Args:
+            control: Show log switch whose state changed.
+            _property: Name of the changed GObject property.
+
+        Returns:
+            None.
+        """
         self.transition_log_layout(self.log_position)
         if control.get_active():
             self.show_conditional_widget(self.log_scroll)
             self.schedule_log_scroll()
 
     def output_file_path(self):
+        """Resolve the configured output path relative to the project directory.
+
+        Args:
+            None.
+
+        Returns:
+            Path | None: Resolved output path, or None when no path is set.
+        """
         output = self.controls["output"].get_text()
         if not output:
             return None
@@ -691,6 +1063,14 @@ class WaveformWindow(Gtk.Window):
         return path.resolve()
 
     def update_view_output_button(self):
+        """Synchronize output-opening controls with file and process state.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if not hasattr(self, "view_output_button"):
             return
         path = self.output_file_path()
@@ -700,6 +1080,14 @@ class WaveformWindow(Gtk.Window):
             self.menu_items["view_output"].set_sensitive(available)
 
     def on_view_output(self, _button):
+        """Open the generated output with the system's default application.
+
+        Args:
+            _button: Button that requested opening the output.
+
+        Returns:
+            None.
+        """
         path = self.output_file_path()
         if path is None or not path.is_file():
             self.update_view_output_button()
@@ -713,6 +1101,14 @@ class WaveformWindow(Gtk.Window):
 
     @staticmethod
     def iter_buttons(widget):
+        """Yield buttons recursively from a GTK widget subtree.
+
+        Args:
+            widget: Root widget to search.
+
+        Yields:
+            Gtk.Button: Each button found in the widget subtree.
+        """
         if isinstance(widget, Gtk.Button):
             yield widget
         if isinstance(widget, Gtk.Container):
@@ -720,6 +1116,14 @@ class WaveformWindow(Gtk.Window):
                 yield from WaveformWindow.iter_buttons(child)
 
     def set_generation_buttons(self, running):
+        """Disable editing during generation and restore prior button states.
+
+        Args:
+            running: Whether the generator process is currently active.
+
+        Returns:
+            None.
+        """
         if running:
             self.generation_button_states = {
                 button: button.get_sensitive() for button in self.iter_buttons(self)
@@ -740,12 +1144,32 @@ class WaveformWindow(Gtk.Window):
 
     @staticmethod
     def add_button(box, label, callback):
+        """Create a connected button and append it to a horizontal box.
+
+        Args:
+            box: Container receiving the button.
+            label: User-visible button text.
+            callback: Handler invoked when the button is clicked.
+
+        Returns:
+            Gtk.Button: The created button.
+        """
         button = Gtk.Button(label=label)
         button.connect("clicked", callback)
         box.pack_start(button, False, False, 0)
         return button
 
     def on_browse(self, _button, key, action):
+        """Choose a file and update the selected input or output path.
+
+        Args:
+            _button: Browse button that opened the dialog.
+            key: Configuration key for the path entry.
+            action: GTK file chooser action to perform.
+
+        Returns:
+            None.
+        """
         title = "Choose input audio" if key == "input" else "Choose output file"
         dialog = Gtk.FileChooserDialog(
             title=title,
@@ -774,6 +1198,14 @@ class WaveformWindow(Gtk.Window):
         dialog.destroy()
 
     def collect_config(self):
+        """Return the current controls as a generator configuration dictionary.
+
+        Args:
+            None.
+
+        Returns:
+            dict: Current generator settings keyed by configuration name.
+        """
         config = {
             "input": self.controls["input"].get_text(),
             "output": self.controls["output"].get_text(),
@@ -792,6 +1224,15 @@ class WaveformWindow(Gtk.Window):
         return config
 
     def apply_config(self, values, record_history=True):
+        """Apply configuration values and optionally record them in history.
+
+        Args:
+            values: Configuration values to apply over the defaults.
+            record_history: Whether to add the change to undo history.
+
+        Returns:
+            None.
+        """
         if record_history and self.history_state is not None:
             self.flush_history_change()
         previous = self.history_state
@@ -827,6 +1268,14 @@ class WaveformWindow(Gtk.Window):
             self.update_undo_redo_items()
 
     def choose_config_path(self, save=False):
+        """Prompt for a JSON configuration path and return the selected filename.
+
+        Args:
+            save: Whether the dialog should select a destination for saving.
+
+        Returns:
+            str | None: Selected filename, or None if the dialog was cancelled.
+        """
         title = "Save configuration" if save else "Open configuration"
         action = Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN
         dialog = Gtk.FileChooserDialog(title=title, parent=self, action=action)
@@ -857,6 +1306,14 @@ class WaveformWindow(Gtk.Window):
         return selected
 
     def on_open_configuration(self, _button):
+        """Load a selected JSON configuration and report success or failure.
+
+        Args:
+            _button: Button that requested opening a configuration.
+
+        Returns:
+            None.
+        """
         selected = self.choose_config_path()
         if not selected:
             return
@@ -872,6 +1329,14 @@ class WaveformWindow(Gtk.Window):
             self.show_error(f"Could not open configuration: {error}")
 
     def save_to_path(self, path):
+        """Write current settings to JSON and update the saved path.
+
+        Args:
+            path: Destination filename for the configuration.
+
+        Returns:
+            None.
+        """
         try:
             with open(path, "w", encoding="utf-8") as config_file:
                 json.dump(self.collect_config(), config_file, indent=2)
@@ -882,16 +1347,40 @@ class WaveformWindow(Gtk.Window):
             self.show_error(f"Could not save configuration: {error}")
 
     def on_save(self, _button):
+        """Save to the current path or prompt for a configuration path.
+
+        Args:
+            _button: Save button that requested the operation.
+
+        Returns:
+            None.
+        """
         path = self.saved_path or self.choose_config_path(save=True)
         if path:
             self.save_to_path(path)
 
     def on_save_as(self, _button):
+        """Prompt for a configuration path and save the current settings there.
+
+        Args:
+            _button: Save As button that requested the operation.
+
+        Returns:
+            None.
+        """
         path = self.choose_config_path(save=True)
         if path:
             self.save_to_path(path)
 
     def on_generate(self, _button):
+        """Start waveform generation with a temporary settings snapshot.
+
+        Args:
+            _button: Generate button that requested the operation.
+
+        Returns:
+            None.
+        """
         if self.process is not None:
             return
         if not GENERATOR.is_file():
@@ -929,12 +1418,28 @@ class WaveformWindow(Gtk.Window):
         GLib.timeout_add(200, self.poll_process)
 
     def read_process_output(self, process):
+        """Forward subprocess output to the GTK main loop for display.
+
+        Args:
+            process: Running generator process whose output is read.
+
+        Returns:
+            None.
+        """
         if process.stdout is not None:
             for line in process.stdout:
                 GLib.idle_add(self.append_log, line)
             process.stdout.close()
 
     def append_log(self, line):
+        """Append one process-output line and schedule scrolling to the end.
+
+        Args:
+            line: Text received from the generator process.
+
+        Returns:
+            bool: False, so this idle callback is not repeated.
+        """
         end = self.log_buffer.get_end_iter()
         self.log_buffer.insert(end, line)
         self.log_buffer.move_mark(self.log_end_mark, self.log_buffer.get_end_iter())
@@ -942,11 +1447,27 @@ class WaveformWindow(Gtk.Window):
         return False
 
     def schedule_log_scroll(self):
+        """Queue one idle callback to scroll to the newest log output.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if not self.log_scroll_pending:
             self.log_scroll_pending = True
             GLib.idle_add(self.scroll_log_to_end)
 
     def scroll_log_to_end(self):
+        """Move the log view and scrollbar to the end of the buffer.
+
+        Args:
+            None.
+
+        Returns:
+            bool: False, so this idle callback is not repeated.
+        """
         self.log_scroll_pending = False
         self.log_view.scroll_to_mark(self.log_end_mark, 0.0, True, 0.0, 1.0)
         adjustment = self.log_scroll.get_vadjustment()
@@ -954,6 +1475,14 @@ class WaveformWindow(Gtk.Window):
         return False
 
     def poll_process(self):
+        """Check generation status and update the UI when the process exits.
+
+        Args:
+            None.
+
+        Returns:
+            int: GLib source result indicating whether polling should continue.
+        """
         if self.process is None:
             return GLib.SOURCE_REMOVE
         result = self.process.poll()
@@ -972,6 +1501,14 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def remove_process_config(self):
+        """Delete the temporary configuration file used by the process.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         if self.process_config:
             try:
                 os.unlink(self.process_config)
@@ -980,6 +1517,14 @@ class WaveformWindow(Gtk.Window):
             self.process_config = None
 
     def on_stop(self, _button):
+        """Request graceful termination of the running generation process.
+
+        Args:
+            _button: Stop button that requested termination.
+
+        Returns:
+            None.
+        """
         if self.process is None:
             return
         try:
@@ -991,6 +1536,14 @@ class WaveformWindow(Gtk.Window):
 
     @staticmethod
     def force_stop(process):
+        """Kill the process group if it remains active after the grace period.
+
+        Args:
+            process: Process whose process group may need to be killed.
+
+        Returns:
+            int: GLib source result removing the timeout callback.
+        """
         if process.poll() is None:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
@@ -999,6 +1552,15 @@ class WaveformWindow(Gtk.Window):
         return GLib.SOURCE_REMOVE
 
     def on_delete(self, _window, _event):
+        """Confirm stopping active generation before allowing the window to close.
+
+        Args:
+            _window: Window receiving the delete event.
+            _event: GTK delete event.
+
+        Returns:
+            bool: Whether to prevent the window from closing immediately.
+        """
         if self.process is None:
             return False
         dialog = Gtk.MessageDialog(
@@ -1019,6 +1581,14 @@ class WaveformWindow(Gtk.Window):
         return True
 
     def show_error(self, message):
+        """Display an error message in a modal dialog.
+
+        Args:
+            message: Error text to display.
+
+        Returns:
+            None.
+        """
         dialog = Gtk.MessageDialog(
             transient_for=self,
             modal=True,
@@ -1031,6 +1601,14 @@ class WaveformWindow(Gtk.Window):
 
 
 def main():
+    """Validate the generator, launch the GTK window, and run the event loop.
+
+    Args:
+        None.
+
+    Returns:
+        int: Zero on normal exit, or one when the generator is missing.
+    """
     if not GENERATOR.is_file():
         print(f"Generator not found: {GENERATOR}", file=sys.stderr)
         return 1
