@@ -89,10 +89,7 @@ repos:
         stages: *default_stages
 
   - repo: https://github.com/TypedDevs/bashunit
-    # At the time of writing, the pre-commit hook was not yet released.
-    # Theerefore the commit hash from main is pinned. Replace it with a stable
-    # tag once bashunit publishes a release containing the pre-commit manifest.
-    rev: d28443e7bf864f4baebc777e21eec9feb34ce636
+    rev: 0.54.0
     hooks:
       - id: bashunit
         name: Run bash unit tests and coverage [ffmpeg-waveform-generator]
