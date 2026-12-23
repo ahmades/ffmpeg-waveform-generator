@@ -99,7 +99,9 @@ class ConfigurationHistoryTests(unittest.TestCase):
                 window.controls[key].connections,
                 [(signal, window.on_config_changed)],
             )
-        self.assertEqual(color_entry.connections, [("changed", window.on_config_changed)])
+        self.assertEqual(
+            color_entry.connections, [("changed", window.on_config_changed)]
+        )
         self.assertEqual(window.controls["other"].__class__, object)
 
     def test_commit_bounds_undo_history_and_clears_redo(self):

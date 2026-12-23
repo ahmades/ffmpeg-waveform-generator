@@ -1,9 +1,8 @@
 import json
 import os
 
-from gi.repository import Gtk
-
 from config_io import load_config, save_config
+from gi.repository import Gtk
 
 
 class ConfigurationActions:

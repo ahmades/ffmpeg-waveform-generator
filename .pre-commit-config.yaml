@@ -109,13 +109,6 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.8
     hooks:
-      # Run the linter.
       - id: ruff-check
-      # Run the formatter.
+        args: [--select, I, --fix, .]
       - id: ruff-format
-
-  - repo: https://github.com/pycqa/isort
-    rev: 9.0.2
-    hooks:
-      - id: isort
-        name: isort (python)

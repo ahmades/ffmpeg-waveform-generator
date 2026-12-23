@@ -8,7 +8,6 @@ from pathlib import Path
 
 from gi.repository import GLib, Gtk
 
-
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 GENERATOR = PROJECT_DIR / "src" / "generate_waveform.sh"
 

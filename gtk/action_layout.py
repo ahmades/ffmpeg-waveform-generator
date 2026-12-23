@@ -20,7 +20,9 @@ class ActionLayout:
         self.add_button(self.buttons, "Open configuration", self.on_open_configuration)
         self.add_button(self.buttons, "Save", self.on_save)
         self.add_button(self.buttons, "Save As", self.on_save_as)
-        self.generate_button = self.add_button(self.buttons, "Generate", self.on_generate)
+        self.generate_button = self.add_button(
+            self.buttons, "Generate", self.on_generate
+        )
         self.view_output_button = self.add_button(
             self.buttons, "View output", self.on_view_output
         )
@@ -31,9 +33,7 @@ class ActionLayout:
         self.status = Gtk.Label(label="Ready", xalign=0)
         self.status.get_style_context().add_class("status-message")
         self.status_css_provider = Gtk.CssProvider()
-        self.status_css_provider.load_from_data(
-            b".status-message { font: 9pt Sans; }"
-        )
+        self.status_css_provider.load_from_data(b".status-message { font: 9pt Sans; }")
         Gtk.StyleContext.add_provider(
             self.status.get_style_context(),
             self.status_css_provider,

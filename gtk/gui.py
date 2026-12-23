@@ -19,18 +19,17 @@ except (ImportError, ValueError) as error:
 import color_controls
 import config_state
 import dialog_actions
-from action_layout import ActionLayout
-from form_controls import FormControls
 import output_actions
 import path_actions
 import process_actions
+from action_layout import ActionLayout
 from config_actions import ConfigurationActions
 from config_history import ConfigurationHistory
+from form_controls import FormControls
 from log_layout import LogLayout
 from menu_layout import MenuLayout
 from output_actions import OutputActions
 from process_actions import ProcessActions
-
 
 TITLE = "FFmpeg waveform generator"
 PROJECT_DIR = output_actions.PROJECT_DIR
@@ -173,7 +172,9 @@ class WaveformWindow(Gtk.Window, config_state.ConfigurationState):
     on_stop = ProcessActions.on_stop
     force_stop = staticmethod(ProcessActions.force_stop)
 
-    update_conditional_color_rows = color_controls.ColorControls.update_conditional_color_rows
+    update_conditional_color_rows = (
+        color_controls.ColorControls.update_conditional_color_rows
+    )
     on_axis_toggled = color_controls.ColorControls.on_axis_toggled
 
 

@@ -7,8 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from gtk.gui import GLib, WaveformWindow
 from process_actions import ProcessActions
+
+from gtk.gui import GLib, WaveformWindow
 
 
 class StatusStub:
@@ -87,7 +88,14 @@ class ButtonStateHarness:
         self.generation_button_states = None
         self.menu_items = {
             key: ButtonStub(True)
-            for key in ("open_configuration", "save", "save_as", "generate", "stop", "view_output")
+            for key in (
+                "open_configuration",
+                "save",
+                "save_as",
+                "generate",
+                "stop",
+                "view_output",
+            )
         }
         self.output_updates = 0
         self.history_updates = 0
@@ -111,7 +119,9 @@ class ProcessActionTests(unittest.TestCase):
         first = TraversalButtonStub()
         second = TraversalButtonStub()
         root = WidgetContainerStub([first, WidgetContainerStub([second])])
-        gtk_stub = SimpleNamespace(Button=TraversalButtonStub, Container=WidgetContainerStub)
+        gtk_stub = SimpleNamespace(
+            Button=TraversalButtonStub, Container=WidgetContainerStub
+        )
 
         with patch("process_actions.Gtk", gtk_stub):
             buttons = list(ButtonTraversalHarness().iter_buttons(root))
@@ -148,9 +158,13 @@ class ProcessActionTests(unittest.TestCase):
         window = ProcessHarness()
 
         try:
-            with patch("process_actions.subprocess.Popen", return_value=process) as popen:
+            with patch(
+                "process_actions.subprocess.Popen", return_value=process
+            ) as popen:
                 with patch("process_actions.threading.Thread") as thread:
-                    with patch("process_actions.GLib.timeout_add", return_value=31) as timeout_add:
+                    with patch(
+                        "process_actions.GLib.timeout_add", return_value=31
+                    ) as timeout_add:
                         window.on_generate(None)
         except Exception:
             window.remove_process_config()
@@ -202,7 +216,9 @@ class ProcessActionTests(unittest.TestCase):
         window = ProcessHarness(process)
 
         with patch("process_actions.os.killpg") as killpg:
-            with patch("process_actions.GLib.timeout_add_seconds", return_value=22) as timeout_add:
+            with patch(
+                "process_actions.GLib.timeout_add_seconds", return_value=22
+            ) as timeout_add:
                 window.on_stop(None)
 
         killpg.assert_called_once_with(4321, signal.SIGTERM)

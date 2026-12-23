@@ -1,11 +1,10 @@
+import unittest
 from contextlib import redirect_stderr
 from io import StringIO
-import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from gtk.gui import Gtk, WaveformWindow, main
-
 
 GTK_AVAILABLE, _GTK_ARGUMENTS = Gtk.init_check([])
 
@@ -53,10 +52,19 @@ class WindowLayoutTests(unittest.TestCase):
     def test_action_panel_has_expected_initial_state(self):
         self.assertEqual(
             [button.get_label() for button in self.window.buttons.get_children()],
-            ["Open configuration", "Save", "Save As", "Generate", "View output", "Stop"],
+            [
+                "Open configuration",
+                "Save",
+                "Save As",
+                "Generate",
+                "View output",
+                "Stop",
+            ],
         )
         self.assertEqual(self.window.status.get_text(), "Ready")
-        self.assertTrue(self.window.status.get_style_context().has_class("status-message"))
+        self.assertTrue(
+            self.window.status.get_style_context().has_class("status-message")
+        )
         self.assertFalse(self.window.view_output_button.get_sensitive())
         self.assertFalse(self.window.stop_button.get_sensitive())
 
@@ -68,7 +76,9 @@ class WindowLayoutTests(unittest.TestCase):
         self.assertIsInstance(self.window.controls["test_path"], Gtk.Entry)
         self.assertEqual(grid.get_child_at(2, 0).get_label(), "Browse...")
 
-        self.window.add_grid_spin(grid, 1, "Test number", "test_number", 0, 10, 2.5, 0.5)
+        self.window.add_grid_spin(
+            grid, 1, "Test number", "test_number", 0, 10, 2.5, 0.5
+        )
         self.assertIsInstance(self.window.controls["test_number"], Gtk.SpinButton)
         self.assertEqual(self.window.controls["test_number"].get_value(), 2.5)
 
@@ -100,15 +110,22 @@ class WindowLayoutTests(unittest.TestCase):
             },
         )
         self.assertEqual(
-            {key: item.get_label() for key, item in self.window.log_position_items.items()},
+            {
+                key: item.get_label()
+                for key, item in self.window.log_position_items.items()
+            },
             {"right": "Right (Ctrl+L, R)", "bottom": "Bottom (Ctrl+L, B)"},
         )
 
     def test_bottom_layout_places_log_between_form_and_actions(self):
         self.window.set_log_position("bottom", log_visible=True)
 
-        self.assertEqual(self.window.main_area.get_orientation(), Gtk.Orientation.VERTICAL)
-        self.assertEqual(self.window.log_paned.get_orientation(), Gtk.Orientation.VERTICAL)
+        self.assertEqual(
+            self.window.main_area.get_orientation(), Gtk.Orientation.VERTICAL
+        )
+        self.assertEqual(
+            self.window.log_paned.get_orientation(), Gtk.Orientation.VERTICAL
+        )
         self.assertIs(self.window.log_paned.get_child1(), self.window.form)
         self.assertIs(self.window.log_paned.get_child2(), self.window.log_scroll)
         self.assertEqual(
@@ -119,8 +136,12 @@ class WindowLayoutTests(unittest.TestCase):
     def test_right_layout_places_controls_beside_log(self):
         self.window.set_log_position("right", log_visible=True)
 
-        self.assertEqual(self.window.main_area.get_orientation(), Gtk.Orientation.HORIZONTAL)
-        self.assertEqual(self.window.log_paned.get_orientation(), Gtk.Orientation.HORIZONTAL)
+        self.assertEqual(
+            self.window.main_area.get_orientation(), Gtk.Orientation.HORIZONTAL
+        )
+        self.assertEqual(
+            self.window.log_paned.get_orientation(), Gtk.Orientation.HORIZONTAL
+        )
         self.assertIs(self.window.log_paned.get_child1(), self.window.controls_panel)
         self.assertIs(self.window.log_paned.get_child2(), self.window.log_scroll)
         self.assertEqual(
@@ -131,7 +152,9 @@ class WindowLayoutTests(unittest.TestCase):
     def test_hidden_log_detaches_pane_and_keeps_actions_in_controls(self):
         self.window.set_log_position("right", log_visible=False)
 
-        self.assertEqual(self.window.main_area.get_children(), [self.window.controls_panel])
+        self.assertEqual(
+            self.window.main_area.get_children(), [self.window.controls_panel]
+        )
         self.assertIsNone(self.window.log_paned.get_child1())
         self.assertIsNone(self.window.log_paned.get_child2())
         self.assertEqual(
@@ -156,9 +179,11 @@ class ApplicationLifecycleTests(unittest.TestCase):
         stderr = StringIO()
         window_factory = Mock()
 
-        with patch("gtk.gui.GENERATOR", generator), patch(
-            "gtk.gui.WaveformWindow", window_factory
-        ), redirect_stderr(stderr):
+        with (
+            patch("gtk.gui.GENERATOR", generator),
+            patch("gtk.gui.WaveformWindow", window_factory),
+            redirect_stderr(stderr),
+        ):
             result = main()
 
         self.assertEqual(result, 1)
@@ -174,9 +199,12 @@ class ApplicationLifecycleTests(unittest.TestCase):
         generator = SimpleNamespace(is_file=lambda: True)
         idle_add = Mock()
 
-        with patch("gtk.gui.GENERATOR", generator), patch(
-            "gtk.gui.WaveformWindow", return_value=window
-        ), patch("gtk.gui.GLib.idle_add", idle_add), patch("gtk.gui.Gtk.main") as main_loop:
+        with (
+            patch("gtk.gui.GENERATOR", generator),
+            patch("gtk.gui.WaveformWindow", return_value=window),
+            patch("gtk.gui.GLib.idle_add", idle_add),
+            patch("gtk.gui.Gtk.main") as main_loop,
+        ):
             result = main()
 
         self.assertEqual(result, 0)
@@ -216,7 +244,9 @@ class LogToggleCallbackTests(unittest.TestCase):
         window = SimpleNamespace(
             log_position="right",
             log_scroll=log_scroll,
-            transition_log_layout=lambda position: calls.append(("transition", position)),
+            transition_log_layout=lambda position: calls.append(
+                ("transition", position)
+            ),
             schedule_log_scroll=lambda: calls.append(("scroll",)),
         )
         return window, log_scroll, calls
@@ -272,8 +302,12 @@ class LogKeyboardTests(unittest.TestCase):
 
     def test_chord_r_selects_right_and_cancels_timeout(self):
         gdk_stub, gtk_stub = self.make_gtk_stubs()
-        right_item = SimpleNamespace(active=False, set_active=lambda value: setattr(right_item, "active", value))
-        bottom_item = SimpleNamespace(active=False, set_active=lambda value: setattr(bottom_item, "active", value))
+        right_item = SimpleNamespace(
+            active=False, set_active=lambda value: setattr(right_item, "active", value)
+        )
+        bottom_item = SimpleNamespace(
+            active=False, set_active=lambda value: setattr(bottom_item, "active", value)
+        )
         window = SimpleNamespace(
             log_chord_source=17,
             log_position_items={"right": right_item, "bottom": bottom_item},
@@ -326,8 +360,12 @@ class LogKeyboardTests(unittest.TestCase):
         self.assertTrue(handled)
         self.assertFalse(ignored)
         self.assertTrue(state.active)
-        self.assertTrue(WaveformWindow.on_show_log_switch_release(switch, SimpleNamespace(button=1)))
-        self.assertFalse(WaveformWindow.on_show_log_switch_release(switch, SimpleNamespace(button=3)))
+        self.assertTrue(
+            WaveformWindow.on_show_log_switch_release(switch, SimpleNamespace(button=1))
+        )
+        self.assertFalse(
+            WaveformWindow.on_show_log_switch_release(switch, SimpleNamespace(button=3))
+        )
 
 
 class KeyWidgetStub:

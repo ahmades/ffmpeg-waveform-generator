@@ -18,7 +18,6 @@ except (ImportError, ValueError) as error:
 from output_actions import is_video_output
 from widget_helpers import show_conditional_widget
 
-
 LABEL_WIDTH = 220
 
 
@@ -182,7 +181,9 @@ class ColorRow:
             placeholder = Gdk.RGBA()
             placeholder.alpha = 0
             self.picker.set_rgba(placeholder)
-            self.picker.set_tooltip_text("No picker preview for this FFmpeg color value")
+            self.picker.set_tooltip_text(
+                "No picker preview for this FFmpeg color value"
+            )
 
     def on_color_set(self, _picker):
         """Write the selected picker color to the text entry.

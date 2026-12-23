@@ -22,8 +22,11 @@ class MenuLayout:
         file_root.set_submenu(file_menu)
         menu_bar.append(file_root)
         self.add_menu_item(
-            file_menu, "open_configuration", "Open configuration",
-            self.on_open_configuration, "<Control>o"
+            file_menu,
+            "open_configuration",
+            "Open configuration",
+            self.on_open_configuration,
+            "<Control>o",
         )
         self.add_menu_item(file_menu, "save", "Save", self.on_save, "<Control>s")
         self.add_menu_item(
@@ -58,8 +61,12 @@ class MenuLayout:
         self.show_log_item.add(show_log_box)
         self.show_log_item.connect("activate", self.on_show_log_item_activate)
         self.show_log_switch.connect("notify::active", self.on_show_log_toggled)
-        self.show_log_switch.connect("button-press-event", self.on_show_log_switch_press)
-        self.show_log_switch.connect("button-release-event", self.on_show_log_switch_release)
+        self.show_log_switch.connect(
+            "button-press-event", self.on_show_log_switch_press
+        )
+        self.show_log_switch.connect(
+            "button-release-event", self.on_show_log_switch_release
+        )
         view_menu.append(self.show_log_item)
         self.menu_items["show_log"] = self.show_log_item
 
@@ -82,10 +89,15 @@ class MenuLayout:
         run_root = Gtk.MenuItem.new_with_label("Run")
         run_root.set_submenu(run_menu)
         menu_bar.append(run_root)
-        self.add_menu_item(run_menu, "generate", "Generate", self.on_generate, "<Control>g")
         self.add_menu_item(
-            run_menu, "view_output", "View output", self.on_view_output,
-            "<Control><Shift>o"
+            run_menu, "generate", "Generate", self.on_generate, "<Control>g"
+        )
+        self.add_menu_item(
+            run_menu,
+            "view_output",
+            "View output",
+            self.on_view_output,
+            "<Control><Shift>o",
         )
         run_menu.append(Gtk.SeparatorMenuItem())
         self.add_menu_item(run_menu, "stop", "Stop", self.on_stop, "<Control>period")

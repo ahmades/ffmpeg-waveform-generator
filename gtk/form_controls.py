@@ -1,8 +1,7 @@
-from gi.repository import Gtk
-
 import color_controls
 import config_state
 from color_controls import LABEL_WIDTH
+from gi.repository import Gtk
 
 
 class FormControls:
@@ -23,8 +22,12 @@ class FormControls:
         self.add_path_row(form, 0, "Input", "input", Gtk.FileChooserAction.OPEN)
         self.add_path_row(form, 1, "Output", "output", Gtk.FileChooserAction.SAVE)
 
-        self.add_grid_spin(form, 2, "Start time (s)", "start_time", 0, 999999999, 0, 0.1)
-        self.add_grid_spin(form, 3, "End time (0 = input end)", "end_time", 0, 999999999, 0, 0.1)
+        self.add_grid_spin(
+            form, 2, "Start time (s)", "start_time", 0, 999999999, 0, 0.1
+        )
+        self.add_grid_spin(
+            form, 3, "End time (0 = input end)", "end_time", 0, 999999999, 0, 0.1
+        )
         self.add_grid_spin(form, 4, "Width", "width", 1, 16384, 600, 1)
         self.add_grid_spin(form, 5, "Height", "height", 1, 16384, 200, 1)
 

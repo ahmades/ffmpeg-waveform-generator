@@ -1,3 +1,5 @@
 dev/
 reports/
 .bashunit/
+gtk/__pycache__/
+test/gui/__pycache__/
