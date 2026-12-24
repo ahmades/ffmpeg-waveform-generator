@@ -53,8 +53,8 @@ jobs:
         uses: TypedDevs/bashunit@v0
         with:
           directory: lib
-          add-to-path: 'true'
-          verify-checksum: 'true'
+          add-to-path: "true"
+          verify-checksum: "true"
           annotations: auto
 
       - name: Install dependencies

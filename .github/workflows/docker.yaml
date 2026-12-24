@@ -4,13 +4,13 @@ on:
   push:
     branches:
       - main
-      - 'release/v*'
+      - "release/v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Optional custom Docker tag (defaults to sha-<short commit>)'
+        description: "Optional custom Docker tag (defaults to sha-<short commit>)"
         required: false
-        default: ''
+        default: ""
 
 permissions:
   contents: read
@@ -140,8 +140,8 @@ jobs:
         uses: TypedDevs/bashunit@v0
         with:
           directory: lib
-          add-to-path: 'true'
-          verify-checksum: 'true'
+          add-to-path: "true"
+          verify-checksum: "true"
           annotations: auto
 
       - name: Install Docker test dependencies

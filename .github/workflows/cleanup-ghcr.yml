@@ -2,21 +2,21 @@ name: Clean up old GHCR images
 
 on:
   schedule:
-    - cron: '17 3 * * *'
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       keep_count:
-        description: 'Maximum number of recent SHA-only versions to keep'
+        description: "Maximum number of recent SHA-only versions to keep"
         required: false
         type: string
-        default: '5'
+        default: "5"
       max_age_days:
-        description: 'Maximum age in days for SHA-only versions'
+        description: "Maximum age in days for SHA-only versions"
         required: false
         type: string
-        default: '7'
+        default: "7"
       dry_run:
-        description: 'Report deletion candidates without deleting them'
+        description: "Report deletion candidates without deleting them"
         required: true
         type: boolean
         default: true

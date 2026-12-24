@@ -12,7 +12,7 @@ repos:
         stages: *default_stages
 
       - id: trailing-whitespace
-        name : Check trailing whitespace
+        name: Check trailing whitespace
         args: [--markdown-linebreak-ext=md]
         stages: *default_stages
 
@@ -20,20 +20,12 @@ repos:
         name: Check end of files
         stages: *default_stages
 
-      - id: check-json
-        name: Check JSON files
-        stages: *default_stages
-
-      - id: check-yaml
-        name: Check YAML files
-        stages: *default_stages
-
   - repo: https://github.com/rbubley/mirrors-prettier
     rev: v3.10.3
     hooks:
       - id: prettier
-        name: Check html and css
-        types_or: [html, css]
+        name: Validate [html, css, json, yaml, markdown, toml]
+        types_or: [html, css, json, yaml, markdown, toml]
         stages: *default_stages
 
   - repo: local
