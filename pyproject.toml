@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
 pythonpath = [".", "gtk"]
-testpaths = ["test/gui"]
+testpaths = ["test/gtk"]
 addopts = [
   "--strict-config",
   "--strict-markers",
