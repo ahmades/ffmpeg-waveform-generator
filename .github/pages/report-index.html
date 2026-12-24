@@ -194,6 +194,12 @@
       .report-link:nth-child(3) .report-index {
         background: #91c9bd;
       }
+      .report-link:nth-child(6) .report-index {
+        background: var(--teal);
+      }
+      .report-link:nth-child(7) .report-index {
+        background: var(--coral);
+      }
       .report-copy {
         flex: 1;
       }
@@ -322,7 +328,7 @@
     </header>
     <main id="reports">
       <div class="section-heading">
-        <div><p class="eyebrow">Report index / 05 files</p></div>
+        <div><p class="eyebrow">Report index / 07 files</p></div>
         <p class="section-note">Choose a report to open the full view.</p>
       </div>
       <nav class="report-list" aria-label="Reports">
@@ -376,6 +382,24 @@
           <span class="report-copy"
             ><span class="report-type">Coverage / CI scripts</span
             ><span class="report-title">CI script coverage</span></span
+          >
+          <span class="report-format">HTML report</span
+          ><span class="report-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="report-link" href="test/gtk/unit/report.html">
+          <span class="report-index" aria-hidden="true">06</span>
+          <span class="report-copy"
+            ><span class="report-type">Test suite / GTK</span
+            ><span class="report-title">GTK unit tests</span></span
+          >
+          <span class="report-format">HTML report</span
+          ><span class="report-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="report-link" href="coverage/gtk/html/index.html">
+          <span class="report-index" aria-hidden="true">07</span>
+          <span class="report-copy"
+            ><span class="report-type">Coverage / GTK</span
+            ><span class="report-title">GTK coverage</span></span
           >
           <span class="report-format">HTML report</span
           ><span class="report-arrow" aria-hidden="true">&rarr;</span>

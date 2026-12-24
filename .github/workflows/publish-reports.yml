@@ -29,10 +29,18 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: Download test and coverage reports
+      - name: Download Bash reports
         uses: actions/download-artifact@v8
         with:
-          name: reports
+          name: bash-reports
+          path: reports
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Download Python reports
+        uses: actions/download-artifact@v8
+        with:
+          name: python-reports
           path: reports
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
@@ -74,6 +82,45 @@ jobs:
             '{schemaVersion: 1, label: "coverage", message: $message, color: $color}' \
             > pages/badges/coverage.json
 
+          # GTK test badge
+          gtk_test_counts=$(python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("reports/gtk/unit/report.xml").getroot()
+          suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+          counts = [
+              sum(int(suite.get(attribute, 0)) for suite in suites)
+              for attribute in ("tests", "failures", "skipped", "errors")
+          ]
+          print(*counts)
+          PY
+          )
+          read -r gtk_total_tests gtk_failed_tests gtk_skipped_tests gtk_error_tests <<< "$gtk_test_counts"
+          gtk_passed_tests=$((gtk_total_tests - gtk_failed_tests - gtk_skipped_tests - gtk_error_tests))
+          gtk_failed_tests=$((gtk_failed_tests + gtk_error_tests))
+          gtk_test_color=brightgreen
+          if (( gtk_failed_tests > 0 || gtk_total_tests == 0 )); then gtk_test_color=red; fi
+          jq -n \
+            --arg message "${gtk_passed_tests} passed, ${gtk_failed_tests} failed" \
+            --arg color "$gtk_test_color" \
+            '{schemaVersion: 1, label: "GTK tests", message: $message, color: $color}' \
+            > pages/badges/gtk-tests.json
+
+          # GTK coverage badge
+          read -r gtk_covered_lines gtk_total_lines < <(
+            jq -r '"\(.totals.covered_lines) \(.totals.num_statements)"' \
+              reports/gtk/coverage/coverage.json
+          )
+          gtk_coverage_percent=$(awk -v covered="$gtk_covered_lines" -v total="$gtk_total_lines" \
+            'BEGIN { if (total == 0) print "0.0"; else printf "%.1f", covered * 100 / total }')
+          gtk_coverage_color=$(awk -v coverage="$gtk_coverage_percent" \
+            'BEGIN { if (coverage < 80) print "red"; else if (coverage < 90) print "yellow"; else print "brightgreen" }')
+          jq -n \
+            --arg message "${gtk_coverage_percent}%" \
+            --arg color "$gtk_coverage_color" \
+            '{schemaVersion: 1, label: "GTK coverage", message: $message, color: $color}' \
+            > pages/badges/gtk-coverage.json
+
       - name: Prepare GitHub Pages
         shell: bash
         env:
@@ -83,13 +130,17 @@ jobs:
           mkdir -p \
             pages/test/ffmpeg-waveform-generator/unit \
             pages/test/ffmpeg-waveform-generator/integration \
+            pages/test/gtk/unit \
             pages/test/ci_scripts/unit \
             pages/coverage/ffmpeg-waveform-generator/unit/html \
+            pages/coverage/gtk/html \
             pages/coverage/ci_scripts/unit/html
           cp reports/ffmpeg-waveform-generator/unit/report.html pages/test/ffmpeg-waveform-generator/unit/
           cp reports/ffmpeg-waveform-generator/integration/report.html pages/test/ffmpeg-waveform-generator/integration/
+          cp reports/gtk/unit/report.html pages/test/gtk/unit/
           cp reports/ci_scripts/unit/report.html pages/test/ci_scripts/unit/
           cp -R reports/ffmpeg-waveform-generator/coverage/unit/html/. pages/coverage/ffmpeg-waveform-generator/unit/html/
+          cp -R reports/gtk/coverage/html/. pages/coverage/gtk/html/
           cp -R reports/ci_scripts/coverage/unit/html/. pages/coverage/ci_scripts/unit/html/
           cp .github/pages/test-report.css pages/test/report-theme.css
           for report in \

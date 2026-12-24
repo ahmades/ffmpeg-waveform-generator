@@ -5,6 +5,8 @@
 [![Spelling](https://img.shields.io/github/actions/workflow/status/ahmades/ffmpeg-waveform-generator/shell-quality-checks.yml?branch=main&event=push&job=Spelling&label=spelling)](https://github.com/ahmades/ffmpeg-waveform-generator/actions/workflows/shell-quality-checks.yml)
 [![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Ftests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/ffmpeg-waveform-generator/unit/report.html)
 [![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fcoverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/ffmpeg-waveform-generator/unit/html/index.html)
+[![GTK tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fgtk-tests.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/test/gtk/unit/report.html)
+[![GTK coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fahmades.github.io%2Fffmpeg-waveform-generator%2Fbadges%2Fgtk-coverage.json&cacheSeconds=300)](https://ahmades.github.io/ffmpeg-waveform-generator/coverage/gtk/html/index.html)
 
 Generate a waveform image or a video containing the waveform, source audio, and a moving playhead. The waveform is rendered from the selected audio range.
 
@@ -144,6 +146,22 @@ docker build --file docker/Dockerfile --tag ffmpeg-waveform-generator:local .
 The image runs only the command-line generator. YAD and the demo-workflow tools are not included.
 
 ## Testing and coverage
+
+### GTK Python tests
+
+The Python test dependencies, including pytest, pytest-cov, and pytest-html, are declared in the `test` dependency group in [pyproject.toml](pyproject.toml). Install GTK bindings from the operating system packages as described in [GTK form](#gtk-form). On Debian or Ubuntu, also install `python3-venv`, `xauth`, and `xvfb`. To keep the GTK bindings visible while installing the test tools in an isolated environment, create and activate a system-site-packages virtual environment:
+
+```bash
+python3 -m venv --system-site-packages .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install --group test
+mkdir -p reports/gtk/unit reports/gtk/coverage
+xvfb-run -a python -m pytest
+```
+
+The pre-commit pytest hook uses the active Python environment so it can access the system GTK bindings. Keep the environment activated when running pre-commit or committing.
+
 The [Bashunit](https://bashunit.com/) framework is used to perform unit and integration tests, and to measure coverage. Follow [these instructions](https://bashunit.com/installation#installation) to install Bashunit. Various installation options are available. Here the [shell installer](https://bashunit.com/installation#install-sh) is used:
 ```bash
 curl -fsSL https://bashunit.com/install.sh | bash -s "$HOME/.local/bin"
