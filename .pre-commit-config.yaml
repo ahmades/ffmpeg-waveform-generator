@@ -20,13 +20,17 @@ repos:
         name: Check end of files
         stages: *default_stages
 
-  - repo: https://github.com/rbubley/mirrors-prettier
-    rev: v3.10.3
+  - repo: local
     hooks:
       - id: prettier
         name: Validate [html, css, json, yaml, markdown, toml]
+        entry: prettier
+        args: [--write, --ignore-unknown]
+        language: node
         types_or: [html, css, json, yaml, markdown, toml]
         stages: *default_stages
+        additional_dependencies:
+          - prettier@3.10.3
 
   - repo: local
     hooks:
