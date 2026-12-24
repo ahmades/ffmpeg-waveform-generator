@@ -1,4 +1,5 @@
 from gi.repository import Gdk, GLib, Gtk
+
 from widget_helpers import show_conditional_widget
 
 

@@ -1,0 +1,29 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "gtk"]
+testpaths = ["test/gui"]
+addopts = [
+  "--strict-config",
+  "--strict-markers",
+	"--junit-xml=reports/gui/unit/report.xml",
+  "--cov=gtk",
+	"--cov-report=html:reports/gui/coverage",
+]
+
+[tool.ruff]
+src = ["gtk"]
+
+[tool.ruff.lint]
+select = [
+  # pycodestyle
+  "E",
+  # Pyflakes
+  "F",
+  # pyupgrade
+  "UP",
+  # flake8-bugbear
+  "B",
+  # flake8-simplify
+  "SIM",
+  # isort
+  "I",
+]

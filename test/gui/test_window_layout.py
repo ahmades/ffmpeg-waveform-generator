@@ -292,9 +292,12 @@ class LogKeyboardTests(unittest.TestCase):
         window = SimpleNamespace(log_chord_source=0, finish_log_chord=lambda: None)
         event = SimpleNamespace(keyval=76, state=1)
 
-        with patch("log_layout.Gdk", gdk_stub), patch("log_layout.Gtk", gtk_stub):
-            with patch("log_layout.GLib.timeout_add", return_value=42) as timeout_add:
-                handled = WaveformWindow.on_key_press(window, None, event)
+        with (
+            patch("log_layout.Gdk", gdk_stub),
+            patch("log_layout.Gtk", gtk_stub),
+            patch("log_layout.GLib.timeout_add", return_value=42) as timeout_add,
+        ):
+            handled = WaveformWindow.on_key_press(window, None, event)
 
         self.assertTrue(handled)
         self.assertEqual(window.log_chord_source, 42)
@@ -314,9 +317,12 @@ class LogKeyboardTests(unittest.TestCase):
         )
         event = SimpleNamespace(keyval=82, state=0)
 
-        with patch("log_layout.Gdk", gdk_stub), patch("log_layout.Gtk", gtk_stub):
-            with patch("log_layout.GLib.source_remove") as source_remove:
-                handled = WaveformWindow.on_key_press(window, None, event)
+        with (
+            patch("log_layout.Gdk", gdk_stub),
+            patch("log_layout.Gtk", gtk_stub),
+            patch("log_layout.GLib.source_remove") as source_remove,
+        ):
+            handled = WaveformWindow.on_key_press(window, None, event)
 
         self.assertTrue(handled)
         self.assertEqual(window.log_chord_source, 0)
@@ -334,9 +340,12 @@ class LogKeyboardTests(unittest.TestCase):
         window = SimpleNamespace(log_chord_source=23, show_log_switch=switch)
         event = SimpleNamespace(keyval=120, state=0)
 
-        with patch("log_layout.Gdk", gdk_stub), patch("log_layout.Gtk", gtk_stub):
-            with patch("log_layout.GLib.source_remove") as source_remove:
-                handled = WaveformWindow.on_key_press(window, None, event)
+        with (
+            patch("log_layout.Gdk", gdk_stub),
+            patch("log_layout.Gtk", gtk_stub),
+            patch("log_layout.GLib.source_remove") as source_remove,
+        ):
+            handled = WaveformWindow.on_key_press(window, None, event)
 
         self.assertFalse(handled)
         self.assertEqual(window.log_chord_source, 0)

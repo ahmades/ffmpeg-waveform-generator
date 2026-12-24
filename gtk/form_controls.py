@@ -1,7 +1,8 @@
+from gi.repository import Gtk
+
 import color_controls
 import config_state
 from color_controls import LABEL_WIDTH
-from gi.repository import Gtk
 
 
 class FormControls:

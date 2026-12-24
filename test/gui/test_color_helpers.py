@@ -2,9 +2,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from widget_helpers import show_conditional_widget
-
 from gtk.gui import WaveformWindow, color_to_hex, is_video_output, parse_color
+
+from widget_helpers import show_conditional_widget
 
 
 class ColorHelperTests(unittest.TestCase):

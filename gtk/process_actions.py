@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import signal
@@ -53,7 +54,7 @@ class ProcessActions:
         for key in ("open_configuration", "save", "save_as", "generate"):
             self.menu_items[key].set_sensitive(not running)
         self.menu_items["stop"].set_sensitive(running)
-        self.menu_items["view_output"].set_sensitive(False if running else True)
+        self.menu_items["view_output"].set_sensitive(not running)
         self.update_view_output_button()
         self.update_undo_redo_items()
 
@@ -197,10 +198,8 @@ class ProcessActions:
             None.
         """
         if self.process_config:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 os.unlink(self.process_config)
-            except FileNotFoundError:
-                pass
             self.process_config = None
 
     def on_stop(self, _button):
@@ -214,12 +213,10 @@ class ProcessActions:
         """
         if self.process is None:
             return
-        try:
+        with contextlib.suppress(ProcessLookupError):
             os.killpg(self.process.pid, signal.SIGTERM)
             self.status.set_text("Stopping generation...")
             GLib.timeout_add_seconds(4, self.force_stop, self.process)
-        except ProcessLookupError:
-            pass
 
     @staticmethod
     def force_stop(process):
@@ -232,8 +229,6 @@ class ProcessActions:
             int: GLib source result removing the timeout callback.
         """
         if process.poll() is None:
-            try:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
         return GLib.SOURCE_REMOVE

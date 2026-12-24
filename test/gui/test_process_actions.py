@@ -1,5 +1,4 @@
 import json
-import os
 import signal
 import tempfile
 import unittest
@@ -7,9 +6,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from process_actions import ProcessActions
-
 from gtk.gui import GLib, WaveformWindow
+
+from process_actions import ProcessActions
 
 
 class StatusStub:
@@ -158,14 +157,16 @@ class ProcessActionTests(unittest.TestCase):
         window = ProcessHarness()
 
         try:
-            with patch(
-                "process_actions.subprocess.Popen", return_value=process
-            ) as popen:
-                with patch("process_actions.threading.Thread") as thread:
-                    with patch(
-                        "process_actions.GLib.timeout_add", return_value=31
-                    ) as timeout_add:
-                        window.on_generate(None)
+            with (
+                patch(
+                    "process_actions.subprocess.Popen", return_value=process
+                ) as popen,
+                patch("process_actions.threading.Thread") as thread,
+                patch(
+                    "process_actions.GLib.timeout_add", return_value=31
+                ) as timeout_add,
+            ):
+                window.on_generate(None)
         except Exception:
             window.remove_process_config()
             raise
@@ -215,11 +216,13 @@ class ProcessActionTests(unittest.TestCase):
         process = SimpleNamespace(pid=4321)
         window = ProcessHarness(process)
 
-        with patch("process_actions.os.killpg") as killpg:
-            with patch(
+        with (
+            patch("process_actions.os.killpg") as killpg,
+            patch(
                 "process_actions.GLib.timeout_add_seconds", return_value=22
-            ) as timeout_add:
-                window.on_stop(None)
+            ) as timeout_add,
+        ):
+            window.on_stop(None)
 
         killpg.assert_called_once_with(4321, signal.SIGTERM)
         timeout_add.assert_called_once_with(4, ProcessActions.force_stop, process)

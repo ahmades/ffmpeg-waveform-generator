@@ -153,9 +153,11 @@ class ConfigurationHistoryTests(unittest.TestCase):
         window = HistoryHarness({"width": 200}, {"width": 100})
         window.history_timeout = 12
 
-        with patch("gtk.gui.GLib.source_remove") as source_remove:
-            with patch("gtk.gui.GLib.timeout_add", return_value=34) as timeout_add:
-                window.on_config_changed()
+        with (
+            patch("gtk.gui.GLib.source_remove") as source_remove,
+            patch("gtk.gui.GLib.timeout_add", return_value=34) as timeout_add,
+        ):
+            window.on_config_changed()
 
         source_remove.assert_called_once_with(12)
         timeout_add.assert_called_once_with(450, window.commit_history_change)
