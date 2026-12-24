@@ -72,7 +72,7 @@ repos:
     rev: v0.12.0.1
     hooks:
       - id: shellcheck
-        name: Perform bash static analysis
+        name: Run bash static analysis
         entry: find . -type f -name '*.sh' -exec shellcheck {} +
         pass_filenames: false
         stages: *default_stages
@@ -107,13 +107,15 @@ repos:
     rev: v0.17.8
     hooks:
       - id: ruff-check
+        name: Run Python static analysis
         args: [--fix, .]
       - id: ruff-format
+        name: Check Python formatting
 
   - repo: local
     hooks:
       - id: pytest-check
-        name: pytest-check
+        name: Run Python unit tests and coverage
         entry: pytest
         language: system
         pass_filenames: false
