@@ -1,4 +1,4 @@
-name: Shell Quality
+name: Shell quality checks
 
 on:
   pull_request:

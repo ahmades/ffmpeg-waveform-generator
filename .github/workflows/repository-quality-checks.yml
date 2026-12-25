@@ -1,4 +1,4 @@
-name: Repository Quality Checks
+name: Repository quality checks
 
 on:
   pull_request:
@@ -48,7 +48,7 @@ jobs:
         run: pre-commit run end-of-file-fixer --all-files
 
   formatting:
-    name: Prettier
+    name: Formatting
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -59,7 +59,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Install prettier
         run: |
           npm install --no-save --no-package-lock \
             prettier@3.10.3 \

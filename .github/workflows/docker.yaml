@@ -1,4 +1,4 @@
-name: Docker Image
+name: Docker image
 
 on:
   push:
@@ -131,7 +131,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Smoke test image
+      - name: Smoke test
         run: |
           set -euo pipefail
           docker run --rm "ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.primary }}" --help | grep -F -- "--config PATH"
@@ -144,12 +144,12 @@ jobs:
           verify-checksum: "true"
           annotations: auto
 
-      - name: Install Docker test dependencies
+      - name: Install integration test dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg jq
 
-      - name: Docker integration tests
+      - name: Integration tests
         env:
           DEMO_IMAGE: ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.primary }}
         run: |

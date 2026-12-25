@@ -1,8 +1,8 @@
-name: Publish Reports
+name: Publish reports
 
 on:
   workflow_run:
-    workflows: [Test and Coverage]
+    workflows: [Test and coverage]
     types: [completed]
     branches:
       - main
