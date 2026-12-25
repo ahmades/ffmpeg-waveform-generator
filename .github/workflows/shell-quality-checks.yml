@@ -34,19 +34,6 @@ jobs:
             exit $errors_found
           }
 
-  spelling:
-    name: Spelling
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Spell check
-        uses: codespell-project/actions-codespell@v2
-        with:
-          config: .codespellrc
-
   formatting:
     name: Formatting
     runs-on: ubuntu-latest

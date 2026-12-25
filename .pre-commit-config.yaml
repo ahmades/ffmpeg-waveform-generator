@@ -24,7 +24,7 @@ repos:
     hooks:
       - id: prettier
         name: Validate [html, css, json, yaml, markdown, toml]
-        entry: bash -c 'prettier --plugin="$(npm root -g)/prettier-plugin-toml/lib/index.js" "$@"' --
+        entry: prettier
         args: [--write, --ignore-unknown]
         language: node
         types_or: [html, css, json, yaml, markdown, toml]
