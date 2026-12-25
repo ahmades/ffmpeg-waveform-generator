@@ -1,10 +1,6 @@
 dev/
 reports/
-!reports/
-reports/*
-!reports/docker/
-reports/docker/*
-!reports/docker/integration/
-reports/docker/integration/*
-!reports/docker/integration/.gitkeep
 .bashunit/
+gtk/__pycache__/
+test/gtk/__pycache__/
+.coverage

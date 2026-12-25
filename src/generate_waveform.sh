@@ -386,7 +386,7 @@ function build_waveform_color() {
   local blue
   WAVEFORM_GEQ_OPTIONS=
   SHOWWAVES_BASE_COLOR=white
-  if [[ "$WAVEFORM_COLOR" == "rainbow" ]]; then
+  if [[ "${WAVEFORM_COLOR,,}" == "rainbow" ]]; then
     red="255*(0.5+0.5*cos(2*PI*X/W))"
     green="255*(0.5+0.5*cos(2*PI*X/W-2*PI/3))"
     blue="255*(0.5+0.5*cos(2*PI*X/W+2*PI/3))"
@@ -488,12 +488,14 @@ function generate_waveform() {
   else
     output_args+=("-frames:v" "1" "-update" "1")
   fi
-  run_logged --label FFmpeg -- ffmpeg -y \
+  if ! run_logged --label FFmpeg -- ffmpeg -y \
     -i "$INPUT" \
     -filter_complex "$FILTER" \
     "${other_args[@]}" \
     "${output_args[@]}" \
-    "$OUTPUT" 2>&1
+    "$OUTPUT" 2>&1; then
+    return 1
+  fi
   log INFO 'Generated: %s' "$OUTPUT"
 }
 

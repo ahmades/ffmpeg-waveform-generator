@@ -1,4 +1,4 @@
-name: Test and Coverage
+name: Test and coverage
 
 on:
   pull_request:
@@ -11,8 +11,39 @@ permissions:
   contents: read
 
 jobs:
-  tests:
-    name: Tests
+  python-tests:
+    name: Python tests and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Install GTK and virtual display dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gir1.2-gtk-3.0 python3-gi python3-venv xauth xvfb
+
+      - name: Set up Python test dependencies
+        run: |
+          python3 -m venv --system-site-packages .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install --group test
+
+      - name: Run Python tests
+        run: |
+          mkdir -p reports/gtk/unit reports/gtk/coverage
+          xvfb-run -a .venv/bin/python -m pytest
+
+      - name: Upload Python test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-reports
+          path: reports
+          if-no-files-found: warn
+
+  bash-tests:
+    name: Bash tests and coverage
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -22,8 +53,8 @@ jobs:
         uses: TypedDevs/bashunit@v0
         with:
           directory: lib
-          add-to-path: 'true'
-          verify-checksum: 'true'
+          add-to-path: "true"
+          verify-checksum: "true"
           annotations: auto
 
       - name: Install dependencies
@@ -72,8 +103,9 @@ jobs:
       - name: Upload test and coverage reports
         uses: actions/upload-artifact@v7
         with:
-          name: reports
+          name: bash-reports
           path: ${{ github.workspace }}/reports
+          if-no-files-found: warn
 
       - name: Fail job if tests failed
         if: steps.unit_tests.outcome == 'failure' || steps.integration_tests.outcome == 'failure' || steps.ci_script_tests.outcome == 'failure'

@@ -1,0 +1,35 @@
+[dependency-groups]
+test = ["pytest", "pytest-cov", "pytest-html"]
+
+[tool.pytest.ini_options]
+pythonpath = [".", "gtk"]
+testpaths = ["test/gtk"]
+addopts = [
+  "--strict-config",
+  "--strict-markers",
+  "--junit-xml=reports/gtk/unit/report.xml",
+  "--html=reports/gtk/unit/report.html",
+  "--self-contained-html",
+  "--cov=gtk",
+  "--cov-report=html:reports/gtk/coverage/html",
+  "--cov-report=json:reports/gtk/coverage/coverage.json",
+]
+
+[tool.ruff]
+src = ["gtk"]
+
+[tool.ruff.lint]
+select = [
+  # pycodestyle
+  "E",
+  # Pyflakes
+  "F",
+  # pyupgrade
+  "UP",
+  # flake8-bugbear
+  "B",
+  # flake8-simplify
+  "SIM",
+  # isort
+  "I",
+]
